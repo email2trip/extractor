@@ -17,6 +17,8 @@
         <maven-surefire-plugin.version>3.5.3</maven-surefire-plugin.version>
         <!-- https://github.com/stanfordnlp/CoreNLP/blob/main/pom-java-17.xml -->
         <slf4j-simple.version>1.7.12</slf4j-simple.version>
+        <jsoup.version>1.21.1</jsoup.version>
+        <simple-java-mail.version>8.12.6</simple-java-mail.version>
     </properties>
 
     <dependencyManagement>
@@ -60,6 +62,18 @@
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-simple</artifactId>
             <version>${slf4j-simple.version}</version>
+        </dependency>
+        <!-- jsoup HTML parser library @ https://jsoup.org/ -->
+        <dependency>
+            <groupId>org.jsoup</groupId>
+            <artifactId>jsoup</artifactId>
+            <version>${jsoup.version}</version>
+        </dependency>
+        <!-- https://mvnrepository.com/artifact/org.simplejavamail/simple-java-mail -->
+        <dependency>
+            <groupId>org.simplejavamail</groupId>
+            <artifactId>simple-java-mail</artifactId>
+            <version>${simple-java-mail.version}</version>
         </dependency>
     </dependencies>
 
