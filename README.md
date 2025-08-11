@@ -18,6 +18,10 @@ Componente de Extracción TFI
     - https://stanfordnlp.github.io/CoreNLP/pipeline.html
     - [X] Tokenization
     - [X] Sentence Splitting
+    - [X] Parts Of Speech
+    - [X] Lemmatization
+    - [X] Named Entity Recognition
+    - [X] SUTime
     - [ ] Tokens Regex
 
 ### Ejecución
