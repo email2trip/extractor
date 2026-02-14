@@ -31,3 +31,7 @@ Para copiar los archivos .eml necesarios del repositorio local DVC del dataset e
 ```bash
 dvc get ../dataset data/raw/flight_001.eml -o src/main/resources/mail/flight_001.eml
 ```
+
+```bash
+./mvnw clean package
+```

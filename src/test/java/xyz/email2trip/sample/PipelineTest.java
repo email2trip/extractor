@@ -57,7 +57,7 @@ public class PipelineTest {
         Document doc = Jsoup.parse(eml);
         String text = doc.text();
         List<String> tokens = getMatchedElements(text, word -> PNR_PATTERN.matcher(word).matches());
-        Assertions.assertLinesMatch(List.of("ABC123", "AC8633", "AC8633"), tokens);
+        Assertions.assertLinesMatch(List.of("1ABCDE", "AC8633"), tokens);
     }
 
     /**

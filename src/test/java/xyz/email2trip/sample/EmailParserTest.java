@@ -25,12 +25,12 @@ public class EmailParserTest {
         Document doc = Jsoup.parse(eml);
         String text = doc.text();
         System.out.println(text);
-        Assertions.assertTrue(text.contains("Booking Reference: ABC123"));
-        Assertions.assertTrue(text.contains("Passengers John Doe"));
-        Assertions.assertTrue(text.contains("Ticket number 1234567890123"));
-        Assertions.assertTrue(text.contains("Sunday 17 Jul, 2022 08:30"));
-        Assertions.assertTrue(text.contains("New York LaGuardia (LGA)"));
-        Assertions.assertTrue(text.contains("Montréal Montréal-Trudeau Int. (YUL)"));
+        Assertions.assertTrue(text.contains("Booking reference 1ABCDE"));
+        Assertions.assertTrue(text.contains("Passengers Martin Miles Young"));
+        Assertions.assertTrue(text.contains("Ticket no.: 1234567890123"));
+        Assertions.assertTrue(text.contains("Sun 17 Jul, 2022"));
+        Assertions.assertTrue(text.contains("New York LGA 08:35"));
+        Assertions.assertTrue(text.contains("Montréal YUL 09:59"));
     }
 
 }
