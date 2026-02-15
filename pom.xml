@@ -9,14 +9,14 @@
     <version>1.0-SNAPSHOT</version>
 
     <properties>
-        <maven.compiler.source>25</maven.compiler.source>
-        <maven.compiler.target>25</maven.compiler.target>
         <maven.compiler.release>25</maven.compiler.release>
 
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
         <junit.version>6.0.2</junit.version>
         <slf4j.version>2.0.17</slf4j.version>
+        <jaxb-api.version>2.4.0-b180830.0359</jaxb-api.version>
+        <joda-time.version>2.13.0</joda-time.version>
 
         <simple-java-mail.version>8.12.6</simple-java-mail.version>
         <jsoup.version>1.22.1</jsoup.version>
@@ -43,6 +43,17 @@
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
+            <!-- To enforce dependencyConvergence -->
+            <dependency>
+                <groupId>javax.xml.bind</groupId>
+                <artifactId>jaxb-api</artifactId>
+                <version>${jaxb-api.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>joda-time</groupId>
+                <artifactId>joda-time</artifactId>
+                <version>${joda-time.version}</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 
@@ -58,12 +69,14 @@
             <artifactId>stanford-corenlp</artifactId>
             <version>${stanford-corenlp.version}</version>
             <classifier>models</classifier>
+            <scope>runtime</scope>
         </dependency>
         <dependency>
             <groupId>edu.stanford.nlp</groupId>
             <artifactId>stanford-corenlp</artifactId>
             <version>${stanford-corenlp.version}</version>
             <classifier>models-english-kbp</classifier>
+            <scope>runtime</scope>
         </dependency>
         <!-- https://github.com/junit-team/junit-examples/blob/r5.13.4/junit-jupiter-starter-maven/pom.xml -->
         <dependency>
@@ -119,6 +132,7 @@
                                 <requireMavenVersion>
                                     <version>[3.9.12,)</version>
                                 </requireMavenVersion>
+                                <dependencyConvergence/>
                             </rules>
                         </configuration>
                     </execution>
