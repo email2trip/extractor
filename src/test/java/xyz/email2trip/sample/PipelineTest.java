@@ -64,15 +64,22 @@ public class PipelineTest {
      ***********
      * Pipeline
      ***********
-     * - Tokenization https://stanfordnlp.github.io/CoreNLP/tokenize.html
+     * - SI Tokenization https://stanfordnlp.github.io/CoreNLP/tokenize.html
      *
-     * - Sentence Splitting https://stanfordnlp.github.io/CoreNLP/ssplit.html
+     * - NO CleanXML https://stanfordnlp.github.io/CoreNLP/cleanxml.html
+     * No es necesario porque ya lo procesamos antes
+     *
+     * - SI Sentence Splitting https://stanfordnlp.github.io/CoreNLP/ssplit.html
      *   As of 4.5.0, the ssplit annotator is automatically included as part of the tokenize annotator
      *
-     * - Parts Of Speech https://stanfordnlp.github.io/CoreNLP/pos.html
+     * - NO Multi Word Token Expansion https://stanfordnlp.github.io/CoreNLP/mwt.html
+     *   In CoreNLP, MWT expansion is only performed for French, German, and Spanish.
      *
-     * - Lemmatization https://stanfordnlp.github.io/CoreNLP/lemma.html
-     *   Annotator "lemma" requires annotation "PartOfSpeechAnnotation". he usual requirements for this annotator are: tokenize,pos
+     * - SI Parts Of Speech https://stanfordnlp.github.io/CoreNLP/pos.html
+     *
+     * - SI Lemmatization https://stanfordnlp.github.io/CoreNLP/lemma.html
+     *   For instance, the word was is mapped to the word be.
+     *   Annotator "lemma" requires annotation "PartOfSpeechAnnotation". The usual requirements for this annotator are: tokenize,pos
      *
      * - Named Entity Recognition https://stanfordnlp.github.io/CoreNLP/ner.html
      *   Annotator "ner" requires annotation "LemmaAnnotation". The usual requirements for this annotator are: tokenize,pos,lemma
@@ -97,16 +104,19 @@ public class PipelineTest {
         // props.setProperty("tokenize.options", "americanize=true");
         props.setProperty("tokenize.language", "en");
         props.setProperty("tokenize.verbose", "true");
-        props.setProperty("ssplit.isOneSentence", "true"); // Por ahora una sola oración
+        // props.setProperty("ssplit.isOneSentence", "false");
         // https://stanfordnlp.github.io/CoreNLP/ner.html#additional-tokensregexner-rules
         // https://nlp.stanford.edu/software/regexner.html
         // - The first field has text to match
         // - the second field has the entity category to assign
         // - third tab-separated column, which contains a comma-separated list of entity types that can be overwritten
         // - The fourth column can be used to give rules a priority
-        // TODO flight.rules complete from IATA dataset
-        props.setProperty("ner.additional.regexner.mapping", "src/main/resources/mail/flight.rules");
-        props.setProperty("ner.additional.regexner.ignorecase", "true");
+        // airport.rules Todos los códigos IATA obtenidos de https://ourairports.com/data/
+        props.setProperty("ner.additional.regexner.mapping", "src/main/resources/mail/airports.rules");
+        // Necesitamos que sea case-sensitive sino conectores como "can" y "for" se mapean a los aeropuertos CAN y FOR
+        // If true, case is ignored for all patterns in all files. Default false
+        props.setProperty("ner.additional.regexner.ignorecase", "false");
+
         // Additional TokensRegex Rules
         // TODO look-up for terms like "booking number" or "reservation code"
         // build pipeline
@@ -115,6 +125,17 @@ public class PipelineTest {
         CoreDocument doc = new CoreDocument(text);
         // annotate
         pipeline.annotate(doc);
+
+        // POS
+        // NNP words
+//        IO.println("NNP Words");
+//        for (CoreLabel tok : doc.tokens()) {
+//            if(tok.tag().equals("NNP")) {
+//                IO.print("%s\t".formatted(tok.word()));
+//            }
+//        }
+//        IO.println();
+
         // display tokens
         List<String> tokens = new ArrayList<>();
         for (CoreSentence sent : doc.sentences()) {
@@ -128,19 +149,43 @@ public class PipelineTest {
                 }
             }
         }
+
+        // NER: Accessing Entity Confidences
+        // Para PERSON nos quedamos con la de mayor valor de confidence
+        CoreEntityMention personEm = null;
         for (CoreEntityMention em : doc.entityMentions()) {
-            if (em.entityType().equals("AIRPORT_CODE")) {
-                System.out.print("🛄");
-            } else if(em.entityType().equals("DATE")) {
-                try {
-                    Instant instant = em.coreMap().get(TimeAnnotations.TimexAnnotation.class).getDate().toInstant();
-                    LocalDateTime localDateTime = LocalDateTime.ofInstant(instant, ZoneOffset.UTC);
-                    System.out.printf("📅 %s 📅", localDateTime);
-                } catch (UnsupportedOperationException ex) {
-                    System.out.print("X");
+            if(em.entityType().equals("PERSON")) {
+//                IO.println(em.text() + "\t" + em.entityTypeConfidences());
+                if(personEm == null || em.entityTypeConfidences().get("PERSON") > personEm.entityTypeConfidences().get("PERSON")) {
+                    personEm = em;
                 }
             }
-            System.out.printf("\tEntity: \t%s\t%s\n", em.text(), em.entityType());
+        }
+
+        for (CoreEntityMention em : doc.entityMentions()) {
+            // Imprimimos un emoji al principio para identificar entidad que nos interesa
+            switch (em.entityType()) {
+                case "AIRPORT_CODE":
+                    IO.print("🛄");
+                    break;
+                case "DATE":
+                    try {
+                        Instant instant = em.coreMap().get(TimeAnnotations.TimexAnnotation.class).getDate().toInstant();
+                        LocalDateTime localDateTime = LocalDateTime.ofInstant(instant, ZoneOffset.UTC);
+                        IO.print("📅 %s".formatted(localDateTime));
+                    } catch (UnsupportedOperationException ex) {
+                        IO.print("X");
+                    }
+                    break;
+                case "PERSON":
+                    if(em.equals(personEm)) {
+                        IO.print("😃");
+                    }
+                    break;
+                default:
+                    break;
+            }
+            IO.print("\tEntity: \t%s\t%s\n".formatted(em.text(), em.entityType()));
         }
         return tokens;
     }
