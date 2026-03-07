@@ -18,7 +18,7 @@ public class AirportRulesCreator {
 
     private static final String LARGE_AIRPORT_TYPE = "large_airport";
     private static final String AIRPORT_CODE_TAG = "AIRPORT_CODE";
-    private static final String SECONDARY_TAG = "ORGANIZATION";
+    private static final String OVERWRITE_TYPES = "O,MISC";
     private static final String WEIGHT = "2.0";
     private static final Path DEFAULT_INPUT =
             Path.of("src/main/resources/dataset/airports.csv").toAbsolutePath().normalize();
@@ -75,7 +75,7 @@ public class AirportRulesCreator {
         }
     }
 
-    private static Map<String, Integer> mapHeaders(List<String> headers) {
+    static Map<String, Integer> mapHeaders(List<String> headers) {
         Map<String, Integer> headerIndexes = new HashMap<>();
         for (int index = 0; index < headers.size(); index++) {
             headerIndexes.put(headers.get(index), index);
@@ -83,7 +83,7 @@ public class AirportRulesCreator {
         return headerIndexes;
     }
 
-    private static int requireColumn(Map<String, Integer> headerIndexes, String columnName) {
+    static int requireColumn(Map<String, Integer> headerIndexes, String columnName) {
         Integer index = headerIndexes.get(columnName);
         if (index == null) {
             throw new IllegalArgumentException("Missing required CSV column: " + columnName);
@@ -91,11 +91,11 @@ public class AirportRulesCreator {
         return index;
     }
 
-    private static String getColumn(List<String> columns, int index) {
+    static String getColumn(List<String> columns, int index) {
         return index < columns.size() ? columns.get(index) : "";
     }
 
-    private static List<String> parseCsvLine(String line) {
+    static List<String> parseCsvLine(String line) {
         List<String> columns = new ArrayList<>();
         StringBuilder currentColumn = new StringBuilder();
         boolean insideQuotes = false;
@@ -125,10 +125,10 @@ public class AirportRulesCreator {
     }
 
     private static String toRule(String airportCode) {
-        return String.join("\t", airportCode, AIRPORT_CODE_TAG, SECONDARY_TAG, WEIGHT);
+        return String.join("\t", airportCode, AIRPORT_CODE_TAG, OVERWRITE_TYPES, WEIGHT);
     }
 
-    private static void writeRules(Path outputPath, List<String> rules) throws IOException {
+    static void writeRules(Path outputPath, List<String> rules) throws IOException {
         Path parent = outputPath.getParent();
         if (parent != null) {
             Files.createDirectories(parent);

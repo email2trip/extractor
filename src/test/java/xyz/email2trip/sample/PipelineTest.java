@@ -112,7 +112,12 @@ public class PipelineTest {
         // - third tab-separated column, which contains a comma-separated list of entity types that can be overwritten
         // - The fourth column can be used to give rules a priority
         // airport.rules Todos los códigos IATA obtenidos de https://ourairports.com/data/
-        props.setProperty("ner.additional.regexner.mapping", "src/main/resources/mail/airports.rules");
+        // airlines.rules Todos los códigos de aerolíneas obtenidos de https://openflights.org/data.php
+        // https://nlp.stanford.edu/software/tokensregex.html
+        props.setProperty(
+                "ner.additional.regexner.mapping",
+                "src/main/resources/mail/airports.rules,src/main/resources/mail/airlines.rules"
+        );
         // Necesitamos que sea case-sensitive sino conectores como "can" y "for" se mapean a los aeropuertos CAN y FOR
         // If true, case is ignored for all patterns in all files. Default false
         props.setProperty("ner.additional.regexner.ignorecase", "false");
@@ -168,6 +173,14 @@ public class PipelineTest {
                 case "AIRPORT_CODE":
                     IO.print("🛄");
                     break;
+                case "FLIGHT_NUMBER":
+                    IO.print("✈️");
+                    break;
+                case "PERSON":
+                    if(em.equals(personEm)) {
+                        IO.print("😃");
+                    }
+                    break;
                 case "DATE":
                     try {
                         Instant instant = em.coreMap().get(TimeAnnotations.TimexAnnotation.class).getDate().toInstant();
@@ -175,11 +188,6 @@ public class PipelineTest {
                         IO.print("📅 %s".formatted(localDateTime));
                     } catch (UnsupportedOperationException ex) {
                         IO.print("X");
-                    }
-                    break;
-                case "PERSON":
-                    if(em.equals(personEm)) {
-                        IO.print("😃");
                     }
                     break;
                 default:
