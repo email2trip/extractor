@@ -55,8 +55,10 @@ public class DatasetFlightExtractionTest {
         List<ExpectedSegment> normalizedActual = actual.stream()
                 .map(segment -> new ExpectedSegment(
                         segment.flightNumber(),
-                        segment.originAirportCode(),
-                        segment.destinationAirportCode()))
+                        segment.departureAirport(),
+                        segment.arrivalAirport(),
+                        segment.departureDate(),
+                        segment.departureTime()))
                 .toList();
         Assertions.assertEquals(expected, normalizedActual);
     }
@@ -92,7 +94,9 @@ public class DatasetFlightExtractionTest {
             builder.addSegment(
                     getColumn(columns, headerIndexes, "flight_code"),
                     getColumn(columns, headerIndexes, "origin_airport"),
-                    getColumn(columns, headerIndexes, "destination_airport"));
+                    getColumn(columns, headerIndexes, "destination_airport"),
+                    getColumn(columns, headerIndexes, "date"),
+                    getColumn(columns, headerIndexes, "depart_time"));
         }
         Assertions.assertFalse(builders.isEmpty(), "No flight rows found in " + DATASET_CSV_PATH);
         Map<String, ExpectedFlightExtraction> expectedByFile = new LinkedHashMap<>();
@@ -111,6 +115,8 @@ public class DatasetFlightExtractionTest {
                 "booking",
                 "origin_airport",
                 "destination_airport",
+                "date",
+                "depart_time",
                 "passenger_name",
                 "flight_code",
                 "raw_filename",
@@ -140,8 +146,10 @@ public class DatasetFlightExtractionTest {
 
     private record ExpectedSegment(
             String flightNumber,
-            String originAirportCode,
-            String destinationAirportCode
+            String departureAirport,
+            String arrivalAirport,
+            String departureDate,
+            String departureTime
     ) {
     }
 
@@ -182,9 +190,9 @@ public class DatasetFlightExtractionTest {
             addIfPresent(flightNumbers, flightNumber);
         }
 
-        private void addSegment(String flightNumber, String originAirportCode, String destinationAirportCode) {
-            if (isPresent(flightNumber) && isPresent(originAirportCode) && isPresent(destinationAirportCode)) {
-                segments.add(new ExpectedSegment(flightNumber, originAirportCode, destinationAirportCode));
+        private void addSegment(String flightNumber, String departureAirport, String arrivalAirport, String departureDate, String departureTime) {
+            if (isPresent(flightNumber) && isPresent(departureAirport) && isPresent(arrivalAirport)) {
+                segments.add(new ExpectedSegment(flightNumber, departureAirport, arrivalAirport, departureDate, departureTime));
             }
         }
 

@@ -4,8 +4,10 @@
   "segments": [
     {
       "flightNumber": "AC8633",
-      "originAirportCode": "LGA",
-      "destinationAirportCode": "YUL"
+      "departureAirport": "LGA",
+      "arrivalAirport": "YUL",
+      "departureDate": "2022-07-17",
+      "departureTime": "08:35"
     }
   ],
   "raw": {

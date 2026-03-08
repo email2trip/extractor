@@ -22,7 +22,8 @@ Componente de Extracción TFI
     - [X] Lemmatization
     - [X] Named Entity Recognition
     - [X] SUTime
-    - [ ] Tokens Regex
+    - [X] Tokens Regex NER
+    - [X] Tokens Regex
 
 ### Ejecución
 

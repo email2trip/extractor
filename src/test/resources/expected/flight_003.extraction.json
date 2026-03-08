@@ -4,13 +4,17 @@
   "segments": [
     {
       "flightNumber": "OS361",
-      "originAirportCode": "VIE",
-      "destinationAirportCode": "CDG"
+      "departureAirport": "VIE",
+      "arrivalAirport": "CDG",
+      "departureDate": "2026-01-19",
+      "departureTime": "07:10"
     },
     {
       "flightNumber": "OS368",
-      "originAirportCode": "CDG",
-      "destinationAirportCode": "VIE"
+      "departureAirport": "CDG",
+      "arrivalAirport": "VIE",
+      "departureDate": "2026-01-22",
+      "departureTime": "20:10"
     }
   ],
   "raw": {

@@ -4,8 +4,10 @@
   "segments": [
     {
       "flightNumber": "OS136",
-      "originAirportCode": "ZRH",
-      "destinationAirportCode": "VIE"
+      "departureAirport": "ZRH",
+      "arrivalAirport": "VIE",
+      "departureDate": "2026-01-28",
+      "departureTime": "12:40"
     }
   ],
   "raw": {

@@ -2,6 +2,8 @@ package xyz.email2trip.model;
 
 import edu.stanford.nlp.pipeline.CoreDocument;
 import edu.stanford.nlp.pipeline.CoreEntityMention;
+import edu.stanford.nlp.time.TimeAnnotations;
+import edu.stanford.nlp.time.Timex;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -18,11 +20,11 @@ public record FlightExtractionResult(
 	public static FlightExtractionResult from(CoreDocument doc) {
 		List<CoreEntityMention> entityMentions = doc.entityMentions();
 		// Datos RAW donde se indica en sets lo identificado
-		Set<String> flightNumbers = distinctEntityTextsOfType(entityMentions, CustomEntityType.FLIGHT_NUMBER);
-		Set<String> airportCodes = distinctEntityTextsOfType(entityMentions, CustomEntityType.AIRPORT_CODE);
-		Set<String> airportNames = distinctEntityTextsOfType(entityMentions, CustomEntityType.AIRPORT_NAME);
-		Set<String> airlineNames = distinctEntityTextsOfType(entityMentions, CustomEntityType.AIRLINE_NAME);
-		Set<String> persons = distinctEntityTextsOfType(entityMentions, CustomEntityType.PERSON);
+		Set<String> flightNumbers = distinctEntityTextSetOfType(entityMentions, CustomEntityType.FLIGHT_NUMBER);
+		Set<String> airportCodes = distinctEntityTextSetOfType(entityMentions, CustomEntityType.AIRPORT_CODE);
+		Set<String> airportNames = distinctEntityTextSetOfType(entityMentions, CustomEntityType.AIRPORT_NAME);
+		Set<String> airlineNames = distinctEntityTextSetOfType(entityMentions, CustomEntityType.AIRLINE_NAME);
+		Set<String> persons = distinctEntityTextSetOfType(entityMentions, CustomEntityType.PERSON);
 		// Datos concretos y relevantes
 		// Por ahora el primer PNR_CODE que aparece. Podría ser elegir la de mayor confidence
 		String pnr = inferPnr(entityMentions);
@@ -65,23 +67,20 @@ public record FlightExtractionResult(
 
 	/**
 	 * Recorre las entidades en orden y define un segmento cada vez que encuentra un FLIGHT_NUMBER.
-	 * Dentro de cada bloque, usa los dos AIRPORT_CODE distintos vistos en orden como origen y destino.
+	 * Dentro de cada bloque, usa los dos AIRPORT_CODE distintos vistos en orden y toma DATE/TIME del tramo.
 	 */
 	private static List<FlightSegment> inferSegments(List<CoreEntityMention> entityMentions) {
 		List<FlightSegment> segments = new ArrayList<>();
-		List<String> airportsInCurrentBlock = new ArrayList<>();
+		List<CoreEntityMention> currentBlockMentions = new ArrayList<>();
 		for (CoreEntityMention entityMention : entityMentions) {
-			String entityType = entityMention.entityType();
-			if (CustomEntityType.AIRPORT_CODE.toString().equals(entityType)) {
-				if (!airportsInCurrentBlock.contains(entityMention.text())) {
-					airportsInCurrentBlock.add(entityMention.text());
-				}
-			} else if (CustomEntityType.FLIGHT_NUMBER.toString().equals(entityType)) {
-				FlightSegment segment = buildSegment(entityMention.text(), airportsInCurrentBlock);
+			if (CustomEntityType.FLIGHT_NUMBER.toString().equals(entityMention.entityType())) {
+				FlightSegment segment = buildSegment(entityMention.text(), currentBlockMentions);
 				if (segment != null) {
 					segments.add(segment);
 				}
-				airportsInCurrentBlock = new ArrayList<>();
+				currentBlockMentions = new ArrayList<>();
+			} else {
+				currentBlockMentions.add(entityMention);
 			}
 		}
 		return segments;
@@ -89,29 +88,91 @@ public record FlightExtractionResult(
 
 	/**
 	 * Solo genera segmento cuando el bloque previo al vuelo trae exactamente dos aeropuertos distintos.
-	 * Si el bloque es ambiguo o incompleto, se descarta para no indicar origen/destino inválido.
+	 * La fecha sale del ultimo DATE del bloque y la hora de salida del primer TIME del tramo.
 	 */
-	private static FlightSegment buildSegment(String flightNumber, List<String> airportCodes) {
+	private static FlightSegment buildSegment(String flightNumber, List<CoreEntityMention> blockMentions) {
+		List<String> airportCodes = distinctEntityTextsOfType(blockMentions, CustomEntityType.AIRPORT_CODE);
 		if (airportCodes.size() != 2) {
 			return null;
 		}
-		return new FlightSegment(flightNumber, airportCodes.getFirst(), airportCodes.getLast());
+		return new FlightSegment(
+				flightNumber,
+				airportCodes.getFirst(),
+				airportCodes.getLast(),
+				inferDepartureDate(blockMentions),
+				inferDepartureTime(blockMentions));
 	}
 
-	private static Set<String> distinctEntityTextsOfType(List<CoreEntityMention> entityMentions, CustomEntityType entityType) {
-		Set<String> entityTexts = new HashSet<>();
+	/**
+	 * Devuelve los textos distintos de un tipo en orden de aparicion para usarlos en la inferencia del tramo.
+	 */
+	private static List<String> distinctEntityTextsOfType(List<CoreEntityMention> entityMentions, CustomEntityType entityType) {
+		List<String> entityTexts = new ArrayList<>();
 		for (CoreEntityMention entityMention : entityMentions) {
-			if (entityType.toString().equals(entityMention.entityType())) {
+			if (entityType.toString().equals(entityMention.entityType()) && !entityTexts.contains(entityMention.text())) {
 				entityTexts.add(entityMention.text());
 			}
 		}
 		return entityTexts;
 	}
 
+	private static Set<String> distinctEntityTextSetOfType(List<CoreEntityMention> entityMentions, CustomEntityType entityType) {
+		return new HashSet<>(distinctEntityTextsOfType(entityMentions, entityType));
+	}
+
+	/**
+	 * Usa la última fecha del bloque para evitar tomar la "Date of issue" cuando ya apareció la fecha del vuelo.
+	 */
+	private static String inferDepartureDate(List<CoreEntityMention> blockMentions) {
+		String departureDate = null;
+		for (CoreEntityMention entityMention : blockMentions) {
+			if (CustomEntityType.DATE.toString().equals(entityMention.entityType())) {
+				String normalizedDate = normalizeDate(entityMention);
+				if (normalizedDate != null) {
+					departureDate = normalizedDate;
+				}
+			}
+		}
+		return departureDate;
+	}
+
+	/**
+	 * Usa la primera hora del bloque, que en estos mails coincide con la hora de salida del tramo.
+	 */
+	private static String inferDepartureTime(List<CoreEntityMention> blockMentions) {
+		for (CoreEntityMention entityMention : blockMentions) {
+			if ("TIME".equals(entityMention.entityType())) {
+				return normalizeTime(entityMention);
+			}
+		}
+		return null;
+	}
+
+	private static String normalizeDate(CoreEntityMention entityMention) {
+		Timex timex = entityMention.coreMap().get(TimeAnnotations.TimexAnnotation.class);
+		if (timex == null || timex.value() == null || timex.value().isBlank()) {
+			return null;
+		}
+		return timex.value();
+	}
+
+	private static String normalizeTime(CoreEntityMention entityMention) {
+		Timex timex = entityMention.coreMap().get(TimeAnnotations.TimexAnnotation.class);
+		if (timex != null && timex.value() != null && !timex.value().isBlank()) {
+			String normalizedTime = timex.value().replaceFirst("^.*T", "");
+			if (normalizedTime.matches("\\d{2}:\\d{2}(:\\d{2})?")) {
+				return normalizedTime.substring(0, 5);
+			}
+		}
+		return entityMention.text();
+	}
+
 	public record FlightSegment(
 			String flightNumber,
-			String originAirportCode,
-			String destinationAirportCode
+			String departureAirport,
+			String arrivalAirport,
+			String departureDate,
+			String departureTime
 	) {
 	}
 
