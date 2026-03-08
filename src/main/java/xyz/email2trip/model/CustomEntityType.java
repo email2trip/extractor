@@ -6,7 +6,9 @@ public enum CustomEntityType {
 	FLIGHT_NUMBER("✈️"),
 	PNR_CODE("🎫"),
 	PERSON("😃"),
-	DATE("📅");
+	DATE("📅"),
+	AIRPORT_NAME("✅"), // Por ahora las identificamos para que no sean falsos positivos de PERSON
+	AIRLINE_NAME("✅");
 
 	private final String display;
 

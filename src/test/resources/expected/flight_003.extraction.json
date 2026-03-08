@@ -1,0 +1,37 @@
+{
+  "pnr": "AB123C",
+  "passenger": "Martin Miles Young",
+  "segments": [
+    {
+      "flightNumber": "OS361",
+      "originAirportCode": "VIE",
+      "destinationAirportCode": "CDG"
+    },
+    {
+      "flightNumber": "OS368",
+      "originAirportCode": "CDG",
+      "destinationAirportCode": "VIE"
+    }
+  ],
+  "raw": {
+    "flightNumbers": [
+      "OS361",
+      "OS368"
+    ],
+    "airportCodes": [
+      "VIE",
+      "CDG"
+    ],
+    "airportNames": [
+      "Charles de Gaulle"
+    ],
+    "airlineNames": [
+      "Air Canada",
+      "Austrian Airlines"
+    ],
+    "persons": [
+      "Martin Miles Young",
+      "Max"
+    ]
+  }
+}

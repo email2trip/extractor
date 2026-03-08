@@ -6,7 +6,7 @@ import xyz.email2trip.utils.EmailTextExtractor;
 
 import java.nio.file.Paths;
 
-public class EmailParserTest {
+public class EmailTextExtractorTest {
 
     public static final String EML_FILE = "../dataset/data/raw/flight_001.eml";
 

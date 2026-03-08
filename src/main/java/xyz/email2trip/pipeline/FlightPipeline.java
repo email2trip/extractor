@@ -5,7 +5,6 @@ import edu.stanford.nlp.pipeline.CoreEntityMention;
 import edu.stanford.nlp.pipeline.StanfordCoreNLP;
 import edu.stanford.nlp.time.TimeAnnotations;
 import xyz.email2trip.model.CustomEntityType;
-import xyz.email2trip.model.FlightExtractionResult;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -13,7 +12,6 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Properties;
-import java.util.regex.Pattern;
 
 public class FlightPipeline {
 
@@ -91,7 +89,7 @@ public class FlightPipeline {
 	public static CoreDocument annotateText(String text) {
 		// Fixed Transformation before the pipeline
 		// Para que AA - 3941 sea AA3941 (Fix flight_008.eml)
-//		text = normalizeFlightNumbers(text);
+		// text = normalizeFlightNumbers(text);
 
 		// Build Pipeline
 		Properties props = loadPipelineProperties();
@@ -107,13 +105,9 @@ public class FlightPipeline {
 		return doc;
 	}
 
-	public static FlightExtractionResult extractResult(String text) {
-		return FlightExtractionResult.from(annotateText(text));
-	}
-
-	public static String extractResultAsJson(String text) {
-		return FlightExtractionJsonSerializer.toJson(extractResult(text));
-	}
+//	public static String extractPassenger(CoreDocument doc) {
+//		return FlightExtractionResult.inferPassenger(doc.entityMentions());
+//	}
 
 	private static Properties loadPipelineProperties() {
 		Properties props = new Properties();
@@ -147,16 +141,7 @@ public class FlightPipeline {
 
 		// NER: Accessing Entity Confidences
 		// Para PERSON nos quedamos con la de mayor valor de confidence
-		CoreEntityMention personEm = null;
-		for (CoreEntityMention em : doc.entityMentions()) {
-			if(em.entityType().equals("PERSON")) {
-//                IO.println(em.text() + "\t" + em.entityTypeConfidences());
-				if(personEm == null ||
-						(em.entityTypeConfidences().get("PERSON") != null && em.entityTypeConfidences().get("PERSON") > personEm.entityTypeConfidences().get("PERSON"))) {
-					personEm = em;
-				}
-			}
-		}
+		CoreEntityMention personEm = findPassengerEntity(doc);
 
 		// Imprimimos un emoji al principio para identificar entidad que nos interesa
 		for (CoreEntityMention em : doc.entityMentions()) {
@@ -164,6 +149,8 @@ public class FlightPipeline {
 				CustomEntityType customEntityType = CustomEntityType.valueOf(em.entityType());
 				switch (customEntityType) {
 					case AIRPORT_CODE:
+					case AIRPORT_NAME:
+					case AIRLINE_NAME:
 					case FLIGHT_NUMBER:
 					case PNR_CODE:
 						IO.print(customEntityType.getDisplay());
@@ -190,6 +177,20 @@ public class FlightPipeline {
 			}
 			IO.print("\tEntity: \t%s\t%s\n".formatted(em.text(), em.entityType()));
 		}
+	}
+
+	private static CoreEntityMention findPassengerEntity(CoreDocument doc) {
+		CoreEntityMention personEm = null;
+		for (CoreEntityMention em : doc.entityMentions()) {
+			if(em.entityType().equals("PERSON")) {
+//                IO.println(em.text() + "\t" + em.entityTypeConfidences());
+				if(personEm == null ||
+						(em.entityTypeConfidences().get("PERSON") != null && em.entityTypeConfidences().get("PERSON") > personEm.entityTypeConfidences().get("PERSON"))) {
+					personEm = em;
+				}
+			}
+		}
+		return personEm;
 	}
 
 }

@@ -1,14 +1,30 @@
 {
-  "pnrCodes": [
-    "1ABCDE"
+  "pnr": "1ABCDE",
+  "passenger": "Martin Miles Young",
+  "segments": [
+    {
+      "flightNumber": "AC8633",
+      "originAirportCode": "LGA",
+      "destinationAirportCode": "YUL"
+    }
   ],
-  "flightNumbers": [
-    "AC8633"
-  ],
-  "airportCodes": [
-    "LGA",
-    "YUL"
-  ],
-  "originAirportCode": "LGA",
-  "destinationAirportCode": "YUL"
+  "raw": {
+    "flightNumbers": [
+      "AC8633"
+    ],
+    "airportCodes": [
+      "LGA",
+      "YUL"
+    ],
+    "airportNames": [
+      "LaGuardia"
+    ],
+    "airlineNames": [
+      "Air Canada"
+    ],
+    "persons": [
+      "Martin Miles Young",
+      "Max"
+    ]
+  }
 }

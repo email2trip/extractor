@@ -6,10 +6,7 @@ import org.simplejavamail.converter.EmailConverter;
 
 import java.nio.file.Path;
 
-public final class EmailTextExtractor {
-
-	private EmailTextExtractor() {
-	}
+public class EmailTextExtractor {
 
 	public static String extractVisibleText(Path emlPath) {
 		/**

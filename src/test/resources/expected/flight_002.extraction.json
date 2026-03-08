@@ -1,14 +1,31 @@
 {
-  "pnrCodes": [
-    "ABC1DE"
+  "pnr": "ABC1DE",
+  "passenger": "Martin Miles Young",
+  "segments": [
+    {
+      "flightNumber": "OS136",
+      "originAirportCode": "ZRH",
+      "destinationAirportCode": "VIE"
+    }
   ],
-  "flightNumbers": [
-    "OS136"
-  ],
-  "airportCodes": [
-    "ZRH",
-    "VIE"
-  ],
-  "originAirportCode": "ZRH",
-  "destinationAirportCode": "VIE"
+  "raw": {
+    "flightNumbers": [
+      "OS136"
+    ],
+    "airportCodes": [
+      "ZRH",
+      "VIE"
+    ],
+    "airportNames": [
+      "Vienna"
+    ],
+    "airlineNames": [
+      "Air Canada",
+      "Austrian Airlines"
+    ],
+    "persons": [
+      "Martin Miles Young",
+      "Max"
+    ]
+  }
 }
