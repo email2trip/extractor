@@ -8,5 +8,7 @@
   "airportCodes": [
     "LGA",
     "YUL"
-  ]
+  ],
+  "originAirportCode": "LGA",
+  "destinationAirportCode": "YUL"
 }

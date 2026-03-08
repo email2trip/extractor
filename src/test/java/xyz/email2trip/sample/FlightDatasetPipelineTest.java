@@ -1,16 +1,13 @@
 package xyz.email2trip.sample;
 
 import edu.stanford.nlp.pipeline.CoreDocument;
-import edu.stanford.nlp.pipeline.CoreEntityMention;
-import org.jsoup.Jsoup;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DynamicTest;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
-import org.simplejavamail.api.email.Email;
-import org.simplejavamail.converter.EmailConverter;
 import xyz.email2trip.model.CustomEntityType;
+import xyz.email2trip.model.FlightExtractionResult;
 import xyz.email2trip.pipeline.FlightPipeline;
+import xyz.email2trip.utils.EmailTextExtractor;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -19,7 +16,6 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Stream;
@@ -38,12 +34,14 @@ public class FlightDatasetPipelineTest {
     }
 
     private static void assertEmailMatchesDataset(String rawFilename, ExpectedFlightExtraction expected) {
-        CoreDocument doc = FlightPipeline.annotateText(extractVisibleText(RAW_EMAIL_DIRECTORY.resolve(rawFilename)));
-        ActualFlightExtraction actual = ActualFlightExtraction.from(doc);
+        String text = EmailTextExtractor.extractVisibleText(RAW_EMAIL_DIRECTORY.resolve(rawFilename));
+        FlightExtractionResult actual = FlightPipeline.extractResult(text);
         Assertions.assertAll(rawFilename,
-                () -> assertSetEquals(CustomEntityType.AIRPORT_CODE.toString(), expected.airportCodes(), actual.airportCodes()),
-                () -> assertSetEquals(CustomEntityType.FLIGHT_NUMBER.toString(), expected.flightNumbers(), actual.flightNumbers()),
-                () -> assertSetEquals(CustomEntityType.PNR_CODE.toString(), expected.pnrCodes(), actual.pnrCodes())
+                () -> assertSetEquals(CustomEntityType.AIRPORT_CODE.toString(), expected.airportCodes(), Set.copyOf(actual.airportCodes())),
+                () -> assertSetEquals(CustomEntityType.FLIGHT_NUMBER.toString(), expected.flightNumbers(), Set.copyOf(actual.flightNumbers())),
+                () -> assertSetEquals(CustomEntityType.PNR_CODE.toString(), expected.pnrCodes(), Set.copyOf(actual.pnrCodes())),
+                () -> assertValueEquals("originAirportCode", expected.originAirportCode(), actual.originAirportCode()),
+                () -> assertValueEquals("destinationAirportCode", expected.destinationAirportCode(), actual.destinationAirportCode())
         );
     }
 
@@ -62,14 +60,13 @@ public class FlightDatasetPipelineTest {
                 """.formatted(fieldName, expected, actual, missing, extra));
     }
 
-    private static String extractVisibleText(Path emlPath) {
-        Email email = EmailConverter.emlToEmail(emlPath.toFile());
-        String htmlText = email.getHTMLText();
-        if (htmlText != null && !htmlText.isBlank()) {
-            return Jsoup.parse(htmlText).text();
-        }
-        String plainText = email.getPlainText();
-        return plainText == null ? "" : plainText;
+    private static void assertValueEquals(String fieldName, String expected, String actual) {
+        Assertions.assertEquals(expected, actual,
+                """
+                %s mismatch.
+                Expected: %s
+                Actual: %s
+                """.formatted(fieldName, expected, actual));
     }
 
     private static Map<String, ExpectedFlightExtraction> loadExpectedExtractions() throws IOException {
@@ -98,6 +95,8 @@ public class FlightDatasetPipelineTest {
             builder.addAirportCode(getColumn(columns, headerIndexes, "destination_airport"));
             builder.addFlightNumber(getColumn(columns, headerIndexes, "flight_code"));
             builder.addPnrCode(getColumn(columns, headerIndexes, "booking"));
+            builder.setOriginAirportCode(getColumn(columns, headerIndexes, "origin_airport"));
+            builder.setDestinationAirportCode(getColumn(columns, headerIndexes, "destination_airport"));
         }
         Assertions.assertFalse(builders.isEmpty(), "No flight rows found in " + DATASET_CSV_PATH);
         Map<String, ExpectedFlightExtraction> expectedByFile = new LinkedHashMap<>();
@@ -137,7 +136,9 @@ public class FlightDatasetPipelineTest {
     private record ExpectedFlightExtraction(
             Set<String> airportCodes,
             Set<String> flightNumbers,
-            Set<String> pnrCodes
+            Set<String> pnrCodes,
+            String originAirportCode,
+            String destinationAirportCode
     ) {
     }
 
@@ -146,6 +147,8 @@ public class FlightDatasetPipelineTest {
         private final Set<String> airportCodes = new LinkedHashSet<>();
         private final Set<String> flightNumbers = new LinkedHashSet<>();
         private final Set<String> pnrCodes = new LinkedHashSet<>();
+        private String originAirportCode;
+        private String destinationAirportCode;
 
         private void addAirportCode(String airportCode) {
             addIfPresent(airportCodes, airportCode);
@@ -159,47 +162,31 @@ public class FlightDatasetPipelineTest {
             addIfPresent(pnrCodes, pnrCode);
         }
 
+        private void setOriginAirportCode(String originAirportCode) {
+            if (this.originAirportCode == null && originAirportCode != null && !originAirportCode.isBlank()) {
+                this.originAirportCode = originAirportCode;
+            }
+        }
+
+        private void setDestinationAirportCode(String destinationAirportCode) {
+            if (this.destinationAirportCode == null && destinationAirportCode != null && !destinationAirportCode.isBlank()) {
+                this.destinationAirportCode = destinationAirportCode;
+            }
+        }
+
         private ExpectedFlightExtraction build() {
             return new ExpectedFlightExtraction(
                     Set.copyOf(airportCodes),
                     Set.copyOf(flightNumbers),
-                    Set.copyOf(pnrCodes));
+                    Set.copyOf(pnrCodes),
+                    originAirportCode,
+                    destinationAirportCode);
         }
 
         private static void addIfPresent(Set<String> values, String value) {
             if (value != null && !value.isBlank()) {
                 values.add(value);
             }
-        }
-    }
-
-    private record ActualFlightExtraction(
-            Set<String> airportCodes,
-            Set<String> flightNumbers,
-            Set<String> pnrCodes
-    ) {
-
-        private static ActualFlightExtraction from(CoreDocument doc) {
-            Set<String> airportCodes = new LinkedHashSet<>();
-            Set<String> flightNumbers = new LinkedHashSet<>();
-            Set<String> pnrCodes = new LinkedHashSet<>();
-            CoreEntityMention primaryPerson = null;
-
-            for (CoreEntityMention entityMention : doc.entityMentions()) {
-                String entityType = entityMention.entityType();
-                if (CustomEntityType.AIRPORT_CODE.toString().equals(entityType)) {
-                    airportCodes.add(entityMention.text());
-                } else if (CustomEntityType.FLIGHT_NUMBER.toString().equals(entityType)) {
-                    flightNumbers.add(entityMention.text());
-                } else if (CustomEntityType.PNR_CODE.toString().equals(entityType)) {
-                    pnrCodes.add(entityMention.text());
-                }
-            }
-
-            return new ActualFlightExtraction(
-                    Set.copyOf(airportCodes),
-                    Set.copyOf(flightNumbers),
-                    Set.copyOf(pnrCodes));
         }
 
     }

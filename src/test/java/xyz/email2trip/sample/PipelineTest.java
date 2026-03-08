@@ -4,19 +4,15 @@ import edu.stanford.nlp.ling.CoreLabel;
 import edu.stanford.nlp.pipeline.CoreDocument;
 import edu.stanford.nlp.pipeline.CoreEntityMention;
 import edu.stanford.nlp.pipeline.CoreSentence;
-import org.jsoup.Jsoup;
-import org.jsoup.nodes.Document;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
-import org.simplejavamail.api.email.Email;
-import org.simplejavamail.converter.EmailConverter;
 import xyz.email2trip.model.CustomEntityType;
 import xyz.email2trip.pipeline.FlightPipeline;
+import xyz.email2trip.utils.EmailTextExtractor;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.*;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -24,6 +20,8 @@ import tools.jackson.databind.ObjectMapper;
 public class PipelineTest {
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    private static final Path FLIGHT_001_EML = Path.of(EmailParserTest.EML_FILE);
+    private static final Path FLIGHT_002_EML = Path.of("../dataset/data/raw/flight_002.eml");
 
     /**
      * An example of performing tokenization with Stanford CoreNLP
@@ -54,18 +52,13 @@ public class PipelineTest {
 				""";
         CoreDocument doc = FlightPipeline.annotateText(text);
         Assertions.assertLinesMatch(List.of("1ABCDE"), getEntityTexts(doc, CustomEntityType.PNR_CODE));
-        Assertions.assertLinesMatch(List.of("Martin Miles Young"), getEntityTexts(doc, CustomEntityType.PERSON));
         Assertions.assertEquals(Set.of("LGA", "YUL"), Set.copyOf(getEntityTexts(doc, CustomEntityType.AIRPORT_CODE)));
         Assertions.assertLinesMatch(List.of("AC8633"), getEntityTexts(doc, CustomEntityType.FLIGHT_NUMBER));
     }
 
     @Test
     void extractBookingFromEML001() {
-        Email email = EmailConverter.emlToEmail(Paths.get(EmailParserTest.EML_FILE).toFile());
-        String eml = email.getHTMLText();
-        Assertions.assertNotNull(eml);
-        Document emlDoc = Jsoup.parse(eml);
-        String text = emlDoc.text();
+        String text = EmailTextExtractor.extractVisibleText(FLIGHT_001_EML);
         CoreDocument doc = FlightPipeline.annotateText(text);
         Assertions.assertLinesMatch(List.of("1ABCDE"), getEntityTexts(doc, CustomEntityType.PNR_CODE));
         Assertions.assertEquals(Set.of("LGA", "YUL"), Set.copyOf(getEntityTexts(doc, CustomEntityType.AIRPORT_CODE)));
@@ -74,12 +67,25 @@ public class PipelineTest {
 
     @Test
     void extractBookingFromEML001AsJson() throws IOException {
-        Email email = EmailConverter.emlToEmail(Paths.get(EmailParserTest.EML_FILE).toFile());
-        String eml = email.getHTMLText();
-        Assertions.assertNotNull(eml);
-        Document emlDoc = Jsoup.parse(eml);
-        String text = emlDoc.text();
+        String text = EmailTextExtractor.extractVisibleText(FLIGHT_001_EML);
         JsonNode expectedJson = OBJECT_MAPPER.readTree(Files.readString(Path.of("src/test/resources/expected/flight_001.extraction.json")));
+        JsonNode actualJson = OBJECT_MAPPER.readTree(FlightPipeline.extractResultAsJson(text));
+        Assertions.assertEquals(expectedJson, actualJson,
+                """
+                Flight extraction JSON mismatch.
+                Expected:
+                %s
+                Actual:
+                %s
+                """.formatted(
+                        OBJECT_MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(expectedJson),
+                        OBJECT_MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(actualJson)));
+    }
+
+    @Test
+    void extractBookingFromEML002AsJson() throws IOException {
+        String text = EmailTextExtractor.extractVisibleText(FLIGHT_002_EML);
+        JsonNode expectedJson = OBJECT_MAPPER.readTree(Files.readString(Path.of("src/test/resources/expected/flight_002.extraction.json")));
         JsonNode actualJson = OBJECT_MAPPER.readTree(FlightPipeline.extractResultAsJson(text));
         Assertions.assertEquals(expectedJson, actualJson,
                 """

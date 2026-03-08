@@ -1,0 +1,14 @@
+{
+  "pnrCodes": [
+    "ABC1DE"
+  ],
+  "flightNumbers": [
+    "OS136"
+  ],
+  "airportCodes": [
+    "ZRH",
+    "VIE"
+  ],
+  "originAirportCode": "ZRH",
+  "destinationAirportCode": "VIE"
+}
