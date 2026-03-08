@@ -1,0 +1,33 @@
+# https://stanfordnlp.github.io/CoreNLP/tokensregex.html
+ner = { type: "CLASS", value: "edu.stanford.nlp.ling.CoreAnnotations$NamedEntityTagAnnotation" }
+
+$PNR_CODE = "/[A-Z0-9]{6}/"
+$SEPARATOR = "/[:-]/"
+
+{
+  ruleType: "tokens",
+  pattern: ([{word:/[Bb]ooking/}] [{word:/[Rr]eference/}] [{word:$SEPARATOR}]? ([{word:$PNR_CODE}])),
+  action: Annotate($1, ner, "PNR_CODE"),
+  result: "PNR_CODE"
+}
+
+{
+  ruleType: "tokens",
+  pattern: ([{word:/[Rr]eservation/}] [{word:/[Cc]ode/}] [{word:$SEPARATOR}]? ([{word:$PNR_CODE}])),
+  action: Annotate($1, ner, "PNR_CODE"),
+  result: "PNR_CODE"
+}
+
+{
+  ruleType: "tokens",
+  pattern: ([{word:/[Rr]ecord/}] [{word:/[Ll]ocator/}] [{word:$SEPARATOR}]? ([{word:$PNR_CODE}])),
+  action: Annotate($1, ner, "PNR_CODE"),
+  result: "PNR_CODE"
+}
+
+{
+  ruleType: "tokens",
+  pattern: ([{word:/PNR|pnr/}] [{word:$SEPARATOR}]? ([{word:$PNR_CODE}])),
+  action: Annotate($1, ner, "PNR_CODE"),
+  result: "PNR_CODE"
+}

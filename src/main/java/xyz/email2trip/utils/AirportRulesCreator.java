@@ -38,7 +38,7 @@ public class AirportRulesCreator {
                     outputPath
             );
         } catch (Exception exception) {
-            System.err.println("Failed to generate flight.rules: " + exception.getMessage());
+            System.err.println("Failed to generate airports.rules: " + exception.getMessage());
             System.exit(1);
         }
     }
