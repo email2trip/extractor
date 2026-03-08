@@ -18,7 +18,7 @@ public class AirportRulesCreator {
 
     private static final String LARGE_AIRPORT_TYPE = "large_airport";
     private static final String AIRPORT_CODE_TAG = "AIRPORT_CODE";
-    private static final String OVERWRITE_TYPES = "O,MISC";
+    private static final String OVERWRITE_TYPES = "O,MISC,ORGANIZATION";
     private static final String WEIGHT = "2.0";
     private static final Path DEFAULT_INPUT =
             Path.of("src/main/resources/dataset/airports.csv").toAbsolutePath().normalize();

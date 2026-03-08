@@ -125,7 +125,8 @@ public class FlightPipeline {
 		for (CoreEntityMention em : doc.entityMentions()) {
 			if(em.entityType().equals("PERSON")) {
 //                IO.println(em.text() + "\t" + em.entityTypeConfidences());
-				if(personEm == null || em.entityTypeConfidences().get("PERSON") > personEm.entityTypeConfidences().get("PERSON")) {
+				if(personEm == null ||
+						(em.entityTypeConfidences().get("PERSON") != null && em.entityTypeConfidences().get("PERSON") > personEm.entityTypeConfidences().get("PERSON"))) {
 					personEm = em;
 				}
 			}

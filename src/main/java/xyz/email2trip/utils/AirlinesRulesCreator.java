@@ -80,7 +80,7 @@ public class AirlinesRulesCreator {
     }
 
     private static String toRule(String iataCode) {
-        String pattern = iataCode + "\\d{4}";
+        String pattern = iataCode + "\\d{3,4}";
         return String.join("\t", pattern, FLIGHT_NUMBER_TAG, OVERWRITE_TYPES, WEIGHT);
     }
 
