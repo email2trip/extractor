@@ -5,6 +5,7 @@ import edu.stanford.nlp.pipeline.CoreEntityMention;
 import edu.stanford.nlp.pipeline.StanfordCoreNLP;
 import edu.stanford.nlp.time.TimeAnnotations;
 import xyz.email2trip.model.CustomEntityType;
+import xyz.email2trip.model.FlightExtractionResult;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -12,8 +13,14 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Properties;
+import java.util.regex.Pattern;
 
 public class FlightPipeline {
+
+//	private static final Pattern FLIGHT_NUMBER_WITH_HYPHEN_SEPARATOR =
+//			Pattern.compile("\\b([A-Z][A-Z0-9]|[0-9][A-Z]|[A-Z][0-9])\\s*[-–]\\s*(\\d{3,4})\\b");
+//	private static final Pattern FLIGHT_NUMBER_WITH_SPACE_SEPARATOR =
+//			Pattern.compile("\\b([A-Z][A-Z0-9]|[0-9][A-Z]|[A-Z][0-9])\\s+(\\d{3,4})\\b");
 
 	/**
 	 ***********
@@ -82,6 +89,10 @@ public class FlightPipeline {
 	 *
 	 */
 	public static CoreDocument annotateText(String text) {
+		// Fixed Transformation before the pipeline
+		// Para que AA - 3941 sea AA3941 (Fix flight_008.eml)
+//		text = normalizeFlightNumbers(text);
+
 		// Build Pipeline
 		Properties props = loadPipelineProperties();
 		StanfordCoreNLP pipeline = new StanfordCoreNLP(props);
@@ -89,9 +100,19 @@ public class FlightPipeline {
 		CoreDocument doc = new CoreDocument(text);
 		// Annotate
 		pipeline.annotate(doc);
+
 		// Debug relevant flight fields
 		printFlightEntities(doc);
+
 		return doc;
+	}
+
+	public static FlightExtractionResult extractResult(String text) {
+		return FlightExtractionResult.from(annotateText(text));
+	}
+
+	public static String extractResultAsJson(String text) {
+		return FlightExtractionJsonSerializer.toJson(extractResult(text));
 	}
 
 	private static Properties loadPipelineProperties() {
@@ -107,6 +128,11 @@ public class FlightPipeline {
 			throw new IllegalStateException("Failed to load flight-pipeline.properties", exception);
 		}
 	}
+
+//	private static String normalizeFlightNumbers(String text) {
+//		String normalizedText = FLIGHT_NUMBER_WITH_HYPHEN_SEPARATOR.matcher(text).replaceAll("$1$2");
+//		return FLIGHT_NUMBER_WITH_SPACE_SEPARATOR.matcher(normalizedText).replaceAll("$1$2");
+//	}
 
 	private static void printFlightEntities(CoreDocument doc) {
 		// POS

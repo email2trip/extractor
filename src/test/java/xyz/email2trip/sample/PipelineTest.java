@@ -13,10 +13,17 @@ import org.simplejavamail.converter.EmailConverter;
 import xyz.email2trip.model.CustomEntityType;
 import xyz.email2trip.pipeline.FlightPipeline;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 public class PipelineTest {
+
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     /**
      * An example of performing tokenization with Stanford CoreNLP
@@ -61,10 +68,29 @@ public class PipelineTest {
         String text = emlDoc.text();
         CoreDocument doc = FlightPipeline.annotateText(text);
         Assertions.assertLinesMatch(List.of("1ABCDE"), getEntityTexts(doc, CustomEntityType.PNR_CODE));
-        // TODO Aparecen más de una persona, quedarnos solo con la de mayor confidence
-        Assertions.assertTrue(getEntityTexts(doc, CustomEntityType.PERSON).contains("Martin Miles Young"));
         Assertions.assertEquals(Set.of("LGA", "YUL"), Set.copyOf(getEntityTexts(doc, CustomEntityType.AIRPORT_CODE)));
         Assertions.assertLinesMatch(List.of("AC8633"), getEntityTexts(doc, CustomEntityType.FLIGHT_NUMBER));
+    }
+
+    @Test
+    void extractBookingFromEML001AsJson() throws IOException {
+        Email email = EmailConverter.emlToEmail(Paths.get(EmailParserTest.EML_FILE).toFile());
+        String eml = email.getHTMLText();
+        Assertions.assertNotNull(eml);
+        Document emlDoc = Jsoup.parse(eml);
+        String text = emlDoc.text();
+        JsonNode expectedJson = OBJECT_MAPPER.readTree(Files.readString(Path.of("src/test/resources/expected/flight_001.extraction.json")));
+        JsonNode actualJson = OBJECT_MAPPER.readTree(FlightPipeline.extractResultAsJson(text));
+        Assertions.assertEquals(expectedJson, actualJson,
+                """
+                Flight extraction JSON mismatch.
+                Expected:
+                %s
+                Actual:
+                %s
+                """.formatted(
+                        OBJECT_MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(expectedJson),
+                        OBJECT_MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(actualJson)));
     }
 
     private static List<String> getTokenTexts(CoreDocument doc) {

@@ -21,6 +21,7 @@
         <simple-java-mail.version>8.12.6</simple-java-mail.version>
         <jsoup.version>1.22.1</jsoup.version>
         <stanford-corenlp.version>4.5.10</stanford-corenlp.version>
+        <jackson.version>3.1.0</jackson.version>
 
         <maven.surefire.version>3.5.4</maven.surefire.version>
         <maven.compiler.version>3.15.0</maven.compiler.version>
@@ -100,6 +101,11 @@
             <artifactId>simple-java-mail</artifactId>
             <version>${simple-java-mail.version}</version>
         </dependency>
+        <dependency>
+            <groupId>tools.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>${jackson.version}</version>
+        </dependency>
     </dependencies>
 
     <build>
@@ -130,7 +136,7 @@
                                     <version>[25,)</version>
                                 </requireJavaVersion>
                                 <requireMavenVersion>
-                                    <version>[3.9.12,)</version>
+                                    <version>[3.9.13,)</version>
                                 </requireMavenVersion>
                                 <dependencyConvergence/>
                             </rules>
