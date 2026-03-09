@@ -125,10 +125,11 @@ public record FlightExtractionResult(
 					: flightMentionIndexes.get(flightIndexPosition + 1);
 			String flightNumber = entityMentions.get(flightMentionIndex).text();
 			List<CoreEntityMention> mentionsBeforeFlight = nonFlightMentions(entityMentions, previousFlightMentionIndex + 1, flightMentionIndex);
-			FlightSegment segment = buildSegment(flightNumber, mentionsBeforeFlight, mentionsBeforeFlight);
+			List<CoreEntityMention> mentionsUpToFlight = nonFlightMentions(entityMentions, 0, flightMentionIndex);
+			FlightSegment segment = buildSegment(flightNumber, mentionsBeforeFlight, mentionsUpToFlight, true);
 			if (segment == null) {
 				List<CoreEntityMention> mentionsAfterFlight = nonFlightMentions(entityMentions, flightMentionIndex + 1, nextFlightMentionIndex);
-				segment = buildSegment(flightNumber, mentionsAfterFlight, joinMentions(mentionsBeforeFlight, mentionsAfterFlight));
+				segment = buildSegment(flightNumber, mentionsAfterFlight, joinMentions(mentionsUpToFlight, mentionsAfterFlight), false);
 			}
 			if (segment != null) {
 				addDistinctSegment(segments, segment);
@@ -149,8 +150,13 @@ public record FlightExtractionResult(
 	/**
 	 * Usa un bloque para resolver aeropuertos y hora, y otro para fecha cuando el layout separa vuelo y aeropuertos.
 	 */
-	private static FlightSegment buildSegment(String flightNumber, List<CoreEntityMention> airportAndTimeMentions, List<CoreEntityMention> dateMentions) {
-		List<String> airportCodes = distinctEntityTextsOfType(airportAndTimeMentions, CustomEntityType.AIRPORT_CODE);
+	private static FlightSegment buildSegment(
+			String flightNumber,
+			List<CoreEntityMention> airportAndTimeMentions,
+			List<CoreEntityMention> dateMentions,
+			boolean searchFromEnd
+	) {
+		List<String> airportCodes = nearestEntityTextsOfType(airportAndTimeMentions, CustomEntityType.AIRPORT_CODE, searchFromEnd, 2);
 		if (airportCodes.size() != 2) {
 			return null;
 		}
@@ -159,7 +165,7 @@ public record FlightExtractionResult(
 				airportCodes.getFirst(),
 				airportCodes.getLast(),
 				inferDepartureDate(dateMentions),
-				inferDepartureTime(airportAndTimeMentions));
+				inferDepartureTime(airportAndTimeMentions, searchFromEnd));
 	}
 
 	/**
@@ -200,6 +206,36 @@ public record FlightExtractionResult(
 	}
 
 	/**
+	 * Toma las entidades más cercanas al vuelo dentro del bloque para evitar mezclar tramos previos en el mismo mail.
+	 */
+	private static List<String> nearestEntityTextsOfType(
+			List<CoreEntityMention> entityMentions,
+			CustomEntityType entityType,
+			boolean searchFromEnd,
+			int limit
+	) {
+		List<String> entityTexts = new ArrayList<>();
+		if (searchFromEnd) {
+			for (int index = entityMentions.size() - 1; index >= 0 && entityTexts.size() < limit; index--) {
+				CoreEntityMention entityMention = entityMentions.get(index);
+				if (entityType.toString().equals(entityMention.entityType()) && !entityTexts.contains(entityMention.text())) {
+					entityTexts.addFirst(entityMention.text());
+				}
+			}
+			return entityTexts;
+		}
+		for (CoreEntityMention entityMention : entityMentions) {
+			if (entityType.toString().equals(entityMention.entityType()) && !entityTexts.contains(entityMention.text())) {
+				entityTexts.add(entityMention.text());
+				if (entityTexts.size() == limit) {
+					return entityTexts;
+				}
+			}
+		}
+		return entityTexts;
+	}
+
+	/**
 	 * Usa la última fecha del bloque para evitar tomar la "Date of issue" cuando ya apareció la fecha del vuelo.
 	 */
 	private static String inferDepartureDate(List<CoreEntityMention> blockMentions) {
@@ -218,16 +254,32 @@ public record FlightExtractionResult(
 	/**
 	 * Usa la primera hora del bloque, que en estos mails coincide con la hora de salida del tramo.
 	 */
-	private static String inferDepartureTime(List<CoreEntityMention> blockMentions) {
-		for (CoreEntityMention entityMention : blockMentions) {
-			if (CustomEntityType.TIME.toString().equals(entityMention.entityType())) {
-				String normalizedTime = normalizeTime(entityMention);
-				if (normalizedTime != null) {
-					return normalizedTime;
+	private static String inferDepartureTime(List<CoreEntityMention> blockMentions, boolean searchFromEnd) {
+		List<String> times = new ArrayList<>();
+		if (searchFromEnd) {
+			for (int index = blockMentions.size() - 1; index >= 0 && times.size() < 2; index--) {
+				CoreEntityMention entityMention = blockMentions.get(index);
+				if (CustomEntityType.TIME.toString().equals(entityMention.entityType())) {
+					String normalizedTime = normalizeTime(entityMention);
+					if (normalizedTime != null && !times.contains(normalizedTime)) {
+						times.addFirst(normalizedTime);
+					}
+				}
+			}
+		} else {
+			for (CoreEntityMention entityMention : blockMentions) {
+				if (CustomEntityType.TIME.toString().equals(entityMention.entityType())) {
+					String normalizedTime = normalizeTime(entityMention);
+					if (normalizedTime != null && !times.contains(normalizedTime)) {
+						times.add(normalizedTime);
+						if (times.size() == 2) {
+							break;
+						}
+					}
 				}
 			}
 		}
-		return null;
+		return times.isEmpty() ? null : times.getFirst();
 	}
 
 	private static String normalizeDate(CoreEntityMention entityMention) {
