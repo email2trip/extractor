@@ -7,6 +7,7 @@ public enum CustomEntityType {
 	PNR_CODE("🎫"),
 	PERSON("😃"),
 	DATE("📅"),
+	TIME("🕒"),
 	AIRPORT_NAME("✅"), // Por ahora las identificamos para que no sean falsos positivos de PERSON
 	AIRLINE_NAME("✅");
 

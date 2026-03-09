@@ -141,19 +141,26 @@ public record FlightExtractionResult(
 	 */
 	private static String inferDepartureTime(List<CoreEntityMention> blockMentions) {
 		for (CoreEntityMention entityMention : blockMentions) {
-			if ("TIME".equals(entityMention.entityType())) {
-				return normalizeTime(entityMention);
+			if (CustomEntityType.TIME.toString().equals(entityMention.entityType())) {
+				String normalizedTime = normalizeTime(entityMention);
+				if (normalizedTime != null) {
+					return normalizedTime;
+				}
 			}
 		}
 		return null;
 	}
 
 	private static String normalizeDate(CoreEntityMention entityMention) {
+		if (!entityMention.text().matches(".*\\d.*")) {
+			return null;
+		}
 		Timex timex = entityMention.coreMap().get(TimeAnnotations.TimexAnnotation.class);
 		if (timex == null || timex.value() == null || timex.value().isBlank()) {
 			return null;
 		}
-		return timex.value();
+		String normalizedDate = timex.value().replaceFirst("T.*$", "");
+		return normalizedDate.matches("\\d{4}-\\d{2}-\\d{2}") ? normalizedDate : null;
 	}
 
 	private static String normalizeTime(CoreEntityMention entityMention) {
@@ -164,7 +171,8 @@ public record FlightExtractionResult(
 				return normalizedTime.substring(0, 5);
 			}
 		}
-		return entityMention.text();
+		String rawTime = entityMention.text();
+		return rawTime.matches(".*\\d.*") ? rawTime : null;
 	}
 
 	public record FlightSegment(

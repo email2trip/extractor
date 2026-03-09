@@ -4,21 +4,15 @@ import edu.stanford.nlp.pipeline.CoreDocument;
 import edu.stanford.nlp.pipeline.CoreEntityMention;
 import edu.stanford.nlp.pipeline.StanfordCoreNLP;
 import edu.stanford.nlp.time.TimeAnnotations;
+import edu.stanford.nlp.time.Timex;
 import xyz.email2trip.model.CustomEntityType;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.Properties;
+import java.util.regex.Pattern;
 
 public class FlightPipeline {
-
-//	private static final Pattern FLIGHT_NUMBER_WITH_HYPHEN_SEPARATOR =
-//			Pattern.compile("\\b([A-Z][A-Z0-9]|[0-9][A-Z]|[A-Z][0-9])\\s*[-–]\\s*(\\d{3,4})\\b");
-//	private static final Pattern FLIGHT_NUMBER_WITH_SPACE_SEPARATOR =
-//			Pattern.compile("\\b([A-Z][A-Z0-9]|[0-9][A-Z]|[A-Z][0-9])\\s+(\\d{3,4})\\b");
 
 	/**
 	 ***********
@@ -88,8 +82,8 @@ public class FlightPipeline {
 	 */
 	public static CoreDocument annotateText(String text) {
 		// Fixed Transformation before the pipeline
-		// Para que AA - 3941 sea AA3941 (Fix flight_008.eml)
-		// text = normalizeFlightNumbers(text);
+		// Para que AA 3941 sea AA3941 (Mails de Reminders de Checkin de AA como flight_011.eml)
+		 text = normalizeFlightNumbers(text);
 
 		// Build Pipeline
 		Properties props = loadPipelineProperties();
@@ -105,10 +99,6 @@ public class FlightPipeline {
 		return doc;
 	}
 
-//	public static String extractPassenger(CoreDocument doc) {
-//		return FlightExtractionResult.inferPassenger(doc.entityMentions());
-//	}
-
 	private static Properties loadPipelineProperties() {
 		Properties props = new Properties();
 		try (InputStream inputStream = FlightPipeline.class.getClassLoader()
@@ -123,10 +113,14 @@ public class FlightPipeline {
 		}
 	}
 
-//	private static String normalizeFlightNumbers(String text) {
-//		String normalizedText = FLIGHT_NUMBER_WITH_HYPHEN_SEPARATOR.matcher(text).replaceAll("$1$2");
-//		return FLIGHT_NUMBER_WITH_SPACE_SEPARATOR.matcher(normalizedText).replaceAll("$1$2");
-//	}
+	private static String normalizeFlightNumbers(String text) {
+		Pattern FLIGHT_NUMBER_WITH_HYPHEN_SEPARATOR =
+				Pattern.compile("\\b([A-Z][A-Z0-9]|[0-9][A-Z]|[A-Z][0-9])\\s*[-–]\\s*(\\d{3,4})\\b");
+		Pattern FLIGHT_NUMBER_WITH_SPACE_SEPARATOR =
+				Pattern.compile("\\b([A-Z][A-Z0-9]|[0-9][A-Z]|[A-Z][0-9])\\s+(\\d{3,4})\\b");
+		String normalizedText = FLIGHT_NUMBER_WITH_HYPHEN_SEPARATOR.matcher(text).replaceAll("$1$2");
+		return FLIGHT_NUMBER_WITH_SPACE_SEPARATOR.matcher(normalizedText).replaceAll("$1$2");
+	}
 
 	private static void printFlightEntities(CoreDocument doc) {
 		// POS
@@ -161,12 +155,12 @@ public class FlightPipeline {
 						}
 						break;
 					case DATE:
-						try {
-							Instant instant = em.coreMap().get(TimeAnnotations.TimexAnnotation.class).getDate().toInstant();
-							LocalDateTime localDateTime = LocalDateTime.ofInstant(instant, ZoneOffset.UTC);
-							IO.print("📅 %s".formatted(localDateTime));
-						} catch (UnsupportedOperationException ex) {
+					case TIME:
+						String normalizedTemporalValue = normalizedTemporalValue(em);
+						if (normalizedTemporalValue == null) {
 							IO.print("X");
+						} else {
+							IO.print("%s %s".formatted(customEntityType.getDisplay(), normalizedTemporalValue));
 						}
 						break;
 					default:
@@ -177,6 +171,14 @@ public class FlightPipeline {
 			}
 			IO.print("\tEntity: \t%s\t%s\n".formatted(em.text(), em.entityType()));
 		}
+	}
+
+	private static String normalizedTemporalValue(CoreEntityMention entityMention) {
+		Timex timex = entityMention.coreMap().get(TimeAnnotations.TimexAnnotation.class);
+		if (timex == null || timex.value() == null || timex.value().isBlank()) {
+			return null;
+		}
+		return timex.value();
 	}
 
 	private static CoreEntityMention findPassengerEntity(CoreDocument doc) {

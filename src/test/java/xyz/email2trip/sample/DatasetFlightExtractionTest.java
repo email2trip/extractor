@@ -17,6 +17,7 @@ public class DatasetFlightExtractionTest {
 
     private static final Path RAW_EMAIL_DIRECTORY = Path.of("../dataset/data/raw");
     private static final Path DATASET_CSV_PATH = Path.of("../dataset/data/structured/dataset.csv");
+    private static final Set<String> SUPPORTED_FLIGHT_TYPES = Set.of("flight_confirmation", "flight_checkin_reminder");
 
     @TestFactory
     public Stream<DynamicTest> extractExpectedFlightEntitiesFromAllDatasetEmails() throws IOException {
@@ -75,7 +76,7 @@ public class DatasetFlightExtractionTest {
             }
             String[] columns = line.split(",", -1);
             String type = getColumn(columns, headerIndexes, "type");
-            if (!"flight".equals(type)) {
+            if (!SUPPORTED_FLIGHT_TYPES.contains(type)) {
                 continue;
             }
             // Por ahora descartamos los mails del dataset que están en español
@@ -98,7 +99,7 @@ public class DatasetFlightExtractionTest {
                     getColumn(columns, headerIndexes, "date"),
                     getColumn(columns, headerIndexes, "depart_time"));
         }
-        Assertions.assertFalse(builders.isEmpty(), "No flight rows found in " + DATASET_CSV_PATH);
+        Assertions.assertFalse(builders.isEmpty(), "No supported flight rows found in " + DATASET_CSV_PATH);
         Map<String, ExpectedFlightExtraction> expectedByFile = new LinkedHashMap<>();
         builders.forEach((rawFilename, builder) -> expectedByFile.put(rawFilename, builder.build()));
         return expectedByFile;
