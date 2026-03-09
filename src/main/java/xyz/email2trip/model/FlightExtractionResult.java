@@ -57,14 +57,37 @@ public record FlightExtractionResult(
 		CoreEntityMention personEntity = null;
 		for (CoreEntityMention entityMention : entityMentions) {
 			if (entityMention.entityType().equals("PERSON")) {
-				if (personEntity == null ||
-						(entityMention.entityTypeConfidences().get("PERSON") != null
-								&& entityMention.entityTypeConfidences().get("PERSON") > personEntity.entityTypeConfidences().get("PERSON"))) {
+				if (personEntity == null || isBetterPassengerCandidate(entityMention, personEntity)) {
 					personEntity = entityMention;
 				}
 			}
 		}
 		return personEntity == null ? null : normalizePassenger(personEntity.text());
+	}
+
+	// NLP toma a "Max" de la sección de equipaje como PERSON con mayor confidence que un nombre real
+	// Preferimos nombres con 2 o 3 palabras por sobre los de 1 palabra como Max.
+	private static boolean isBetterPassengerCandidate(CoreEntityMention candidate, CoreEntityMention currentBest) {
+		int candidateWordCount = wordCount(candidate.text());
+		int currentBestWordCount = wordCount(currentBest.text());
+		boolean candidateLooksLikeFullName = candidateWordCount >= 2;
+		boolean currentBestLooksLikeFullName = currentBestWordCount >= 2;
+		if (candidateLooksLikeFullName != currentBestLooksLikeFullName) {
+			return candidateLooksLikeFullName;
+		}
+		Double candidateConfidence = candidate.entityTypeConfidences().get("PERSON");
+		Double currentBestConfidence = currentBest.entityTypeConfidences().get("PERSON");
+		if (candidateConfidence != null && currentBestConfidence != null && !candidateConfidence.equals(currentBestConfidence)) {
+			return candidateConfidence > currentBestConfidence;
+		}
+		return candidateWordCount > currentBestWordCount;
+	}
+
+	private static int wordCount(String value) {
+		if (value == null || value.isBlank()) {
+			return 0;
+		}
+		return value.trim().split("\\s+").length;
 	}
 
 	public static String inferPassenger(CoreDocument doc) {
@@ -108,10 +131,19 @@ public record FlightExtractionResult(
 				segment = buildSegment(flightNumber, mentionsAfterFlight, joinMentions(mentionsBeforeFlight, mentionsAfterFlight));
 			}
 			if (segment != null) {
-				segments.add(segment);
+				addDistinctSegment(segments, segment);
 			}
 		}
 		return segments;
+	}
+
+	/**
+	 * Evita duplicar el mismo tramo cuando el mail repite el vuelo en otra sección, por ejemplo la de equipaje (024).
+	 */
+	private static void addDistinctSegment(List<FlightSegment> segments, FlightSegment candidateSegment) {
+		if (!segments.contains(candidateSegment)) {
+			segments.add(candidateSegment);
+		}
 	}
 
 	/**
