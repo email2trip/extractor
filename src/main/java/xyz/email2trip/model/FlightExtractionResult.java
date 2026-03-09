@@ -5,9 +5,14 @@ import edu.stanford.nlp.pipeline.CoreEntityMention;
 import edu.stanford.nlp.time.TimeAnnotations;
 import edu.stanford.nlp.time.Timex;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 public record FlightExtractionResult(
@@ -16,6 +21,12 @@ public record FlightExtractionResult(
 		List<FlightSegment> segments,
 		RawFlightExtraction raw
 ) {
+
+	private static final DateTimeFormatter COMPACT_DATE_FORMATTER =
+			new DateTimeFormatterBuilder()
+					.parseCaseInsensitive()
+					.appendPattern("ddMMMyy")
+					.toFormatter(Locale.ENGLISH);
 
 	public static FlightExtractionResult from(CoreDocument doc) {
 		List<CoreEntityMention> entityMentions = doc.entityMentions();
@@ -29,7 +40,7 @@ public record FlightExtractionResult(
 		// Por ahora el primer PNR_CODE que aparece. Podría ser elegir la de mayor confidence
 		String pnr = inferPnr(entityMentions);
 		// Por ahora la primera PERSON que aparece. Podrían ser más o elegir de la mayor confidence
-		String passenger = inferPassenger(entityMentions);
+		String passenger = inferPassenger(doc);
 		// Los segmentos, donde cada segmento es un código de vuelo, un aeropuerto de origen y uno de destino
 		List<FlightSegment> segments = inferSegments(entityMentions);
 		return new FlightExtractionResult(
@@ -53,7 +64,11 @@ public record FlightExtractionResult(
 				}
 			}
 		}
-		return personEntity == null ? null : personEntity.text();
+		return personEntity == null ? null : normalizePassenger(personEntity.text());
+	}
+
+	public static String inferPassenger(CoreDocument doc) {
+		return inferPassenger(doc.entityMentions());
 	}
 
 	private static String inferPnr(List<CoreEntityMention> entityMentions) {
@@ -66,32 +81,44 @@ public record FlightExtractionResult(
 	}
 
 	/**
-	 * Recorre las entidades en orden y define un segmento cada vez que encuentra un FLIGHT_NUMBER.
-	 * Dentro de cada bloque, usa los dos AIRPORT_CODE distintos vistos en orden y toma DATE/TIME del tramo.
+	 * Intenta primero el patrón clásico donde aeropuertos/horas vienen antes del vuelo.
+	 * LGA 08:35 YUL 09:59 AC8633
+	 * Sino prueba un layout de boarding pass donde el vuelo aparece antes de aeropuertos y horas.
+	 * 22SEP25 OS208 FRA 12:50 VIE 14:15
 	 */
 	private static List<FlightSegment> inferSegments(List<CoreEntityMention> entityMentions) {
 		List<FlightSegment> segments = new ArrayList<>();
-		List<CoreEntityMention> currentBlockMentions = new ArrayList<>();
-		for (CoreEntityMention entityMention : entityMentions) {
-			if (CustomEntityType.FLIGHT_NUMBER.toString().equals(entityMention.entityType())) {
-				FlightSegment segment = buildSegment(entityMention.text(), currentBlockMentions);
-				if (segment != null) {
-					segments.add(segment);
-				}
-				currentBlockMentions = new ArrayList<>();
-			} else {
-				currentBlockMentions.add(entityMention);
+		List<Integer> flightMentionIndexes = new ArrayList<>();
+		for (int index = 0; index < entityMentions.size(); index++) {
+			if (CustomEntityType.FLIGHT_NUMBER.toString().equals(entityMentions.get(index).entityType())) {
+				flightMentionIndexes.add(index);
+			}
+		}
+		for (int flightIndexPosition = 0; flightIndexPosition < flightMentionIndexes.size(); flightIndexPosition++) {
+			int flightMentionIndex = flightMentionIndexes.get(flightIndexPosition);
+			int previousFlightMentionIndex = flightIndexPosition == 0 ? -1 : flightMentionIndexes.get(flightIndexPosition - 1);
+			int nextFlightMentionIndex = flightIndexPosition == flightMentionIndexes.size() - 1
+					? entityMentions.size()
+					: flightMentionIndexes.get(flightIndexPosition + 1);
+			String flightNumber = entityMentions.get(flightMentionIndex).text();
+			List<CoreEntityMention> mentionsBeforeFlight = nonFlightMentions(entityMentions, previousFlightMentionIndex + 1, flightMentionIndex);
+			FlightSegment segment = buildSegment(flightNumber, mentionsBeforeFlight, mentionsBeforeFlight);
+			if (segment == null) {
+				List<CoreEntityMention> mentionsAfterFlight = nonFlightMentions(entityMentions, flightMentionIndex + 1, nextFlightMentionIndex);
+				segment = buildSegment(flightNumber, mentionsAfterFlight, joinMentions(mentionsBeforeFlight, mentionsAfterFlight));
+			}
+			if (segment != null) {
+				segments.add(segment);
 			}
 		}
 		return segments;
 	}
 
 	/**
-	 * Solo genera segmento cuando el bloque previo al vuelo trae exactamente dos aeropuertos distintos.
-	 * La fecha sale del ultimo DATE del bloque y la hora de salida del primer TIME del tramo.
+	 * Usa un bloque para resolver aeropuertos y hora, y otro para fecha cuando el layout separa vuelo y aeropuertos.
 	 */
-	private static FlightSegment buildSegment(String flightNumber, List<CoreEntityMention> blockMentions) {
-		List<String> airportCodes = distinctEntityTextsOfType(blockMentions, CustomEntityType.AIRPORT_CODE);
+	private static FlightSegment buildSegment(String flightNumber, List<CoreEntityMention> airportAndTimeMentions, List<CoreEntityMention> dateMentions) {
+		List<String> airportCodes = distinctEntityTextsOfType(airportAndTimeMentions, CustomEntityType.AIRPORT_CODE);
 		if (airportCodes.size() != 2) {
 			return null;
 		}
@@ -99,8 +126,28 @@ public record FlightExtractionResult(
 				flightNumber,
 				airportCodes.getFirst(),
 				airportCodes.getLast(),
-				inferDepartureDate(blockMentions),
-				inferDepartureTime(blockMentions));
+				inferDepartureDate(dateMentions),
+				inferDepartureTime(airportAndTimeMentions));
+	}
+
+	/**
+	 * Recorta una ventana sin el FLIGHT_NUMBER para poder reutilizar la misma lógica en layouts distintos.
+	 */
+	private static List<CoreEntityMention> nonFlightMentions(List<CoreEntityMention> entityMentions, int startInclusive, int endExclusive) {
+		List<CoreEntityMention> blockMentions = new ArrayList<>();
+		for (int index = startInclusive; index < endExclusive; index++) {
+			CoreEntityMention entityMention = entityMentions.get(index);
+			if (!CustomEntityType.FLIGHT_NUMBER.toString().equals(entityMention.entityType())) {
+				blockMentions.add(entityMention);
+			}
+		}
+		return blockMentions;
+	}
+
+	private static List<CoreEntityMention> joinMentions(List<CoreEntityMention> leftMentions, List<CoreEntityMention> rightMentions) {
+		List<CoreEntityMention> joinedMentions = new ArrayList<>(leftMentions);
+		joinedMentions.addAll(rightMentions);
+		return joinedMentions;
 	}
 
 	/**
@@ -156,11 +203,11 @@ public record FlightExtractionResult(
 			return null;
 		}
 		Timex timex = entityMention.coreMap().get(TimeAnnotations.TimexAnnotation.class);
-		if (timex == null || timex.value() == null || timex.value().isBlank()) {
-			return null;
+		if (timex != null && timex.value() != null && !timex.value().isBlank()) {
+			String normalizedDate = timex.value().replaceFirst("T.*$", "");
+			return normalizedDate.matches("\\d{4}-\\d{2}-\\d{2}") ? normalizedDate : null;
 		}
-		String normalizedDate = timex.value().replaceFirst("T.*$", "");
-		return normalizedDate.matches("\\d{4}-\\d{2}-\\d{2}") ? normalizedDate : null;
+		return normalizeCompactDate(entityMention.text());
 	}
 
 	private static String normalizeTime(CoreEntityMention entityMention) {
@@ -173,6 +220,38 @@ public record FlightExtractionResult(
 		}
 		String rawTime = entityMention.text();
 		return rawTime.matches(".*\\d.*") ? rawTime : null;
+	}
+
+	private static String toTitleCase(String word) {
+		return word.substring(0, 1) + word.substring(1).toLowerCase();
+	}
+
+	private static String normalizePassenger(String rawPassenger) {
+		if (rawPassenger == null) {
+			return null;
+		}
+		if (!rawPassenger.matches("[A-Z][A-Z'\\-]*, [A-Z][A-Z'\\-]*(?: [A-Z][A-Z'\\-]*)* (MR|MRS|MS|MISS|DR)")) {
+			return rawPassenger;
+		}
+		String[] passengerParts = rawPassenger.split(", ", 2);
+		String surname = passengerParts[0];
+		String[] trailingParts = passengerParts[1].split(" ");
+		List<String> givenNames = new ArrayList<>();
+		for (int index = 0; index < trailingParts.length - 1; index++) {
+			givenNames.add(toTitleCase(trailingParts[index]));
+		}
+		return toTitleCase(surname) + " " + String.join(" ", givenNames);
+	}
+
+	private static String normalizeCompactDate(String rawDate) {
+		if (rawDate == null || !rawDate.matches("\\d{2}[A-Z]{3}\\d{2}")) {
+			return null;
+		}
+		try {
+			return LocalDate.parse(rawDate, COMPACT_DATE_FORMATTER).toString();
+		} catch (DateTimeParseException ignored) {
+			return null;
+		}
 	}
 
 	public record FlightSegment(

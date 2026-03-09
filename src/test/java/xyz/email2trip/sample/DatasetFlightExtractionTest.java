@@ -17,7 +17,8 @@ public class DatasetFlightExtractionTest {
 
     private static final Path RAW_EMAIL_DIRECTORY = Path.of("../dataset/data/raw");
     private static final Path DATASET_CSV_PATH = Path.of("../dataset/data/structured/dataset.csv");
-    private static final Set<String> SUPPORTED_FLIGHT_TYPES = Set.of("flight_confirmation", "flight_checkin_reminder");
+    private static final Set<String> SUPPORTED_FLIGHT_TYPES = Set.of(
+            "flight_confirmation", "flight_checkin_reminder", "flight_boarding_pass");
 
     @TestFactory
     public Stream<DynamicTest> extractExpectedFlightEntitiesFromAllDatasetEmails() throws IOException {

@@ -1,0 +1,10 @@
+# https://stanfordnlp.github.io/CoreNLP/tokensregex.html
+# Para el caso de boarding pass de Lufthansa donde la fecha es 22SEP25
+ner = { type: "CLASS", value: "edu.stanford.nlp.ling.CoreAnnotations$NamedEntityTagAnnotation" }
+
+{
+  ruleType: "tokens",
+  pattern: (([{word:/\d{2}[A-Z]{3}\d{2}/}])),
+  action: Annotate($1, ner, "DATE"),
+  result: "DATE"
+}

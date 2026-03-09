@@ -1,0 +1,10 @@
+# https://stanfordnlp.github.io/CoreNLP/tokensregex.html
+# Para boarding pass donde el pasajero viene como "SURNAME, GIVEN NAMES TITLE"
+ner = { type: "CLASS", value: "edu.stanford.nlp.ling.CoreAnnotations$NamedEntityTagAnnotation" }
+
+{
+  ruleType: "tokens",
+  pattern: (([{word:/[A-Z][A-Z'\\-]*/}] [{word:/,/}] [{word:/[A-Z][A-Z'\\-]*/}]+ [{word:/MR|MRS|MS|MISS|DR/}])),
+  action: Annotate($1, ner, "PERSON"),
+  result: "PERSON"
+}

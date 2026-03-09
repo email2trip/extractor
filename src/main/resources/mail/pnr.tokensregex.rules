@@ -13,6 +13,13 @@ $SEPARATOR = "/[:-]/"
 
 {
   ruleType: "tokens",
+  pattern: ([{word:/[Bb]ooking/}] [{word:/[Cc]ode/}] [{word:$SEPARATOR}]? ([{word:$PNR_CODE}])),
+  action: Annotate($1, ner, "PNR_CODE"),
+  result: "PNR_CODE"
+}
+
+{
+  ruleType: "tokens",
   pattern: ([{word:/[Rr]eservation/}] [{word:/[Cc]ode/}] [{word:$SEPARATOR}]? ([{word:$PNR_CODE}])),
   action: Annotate($1, ner, "PNR_CODE"),
   result: "PNR_CODE"
