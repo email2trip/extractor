@@ -1,0 +1,10 @@
+# https://stanfordnlp.github.io/CoreNLP/tokensregex.html
+# Anota solo la hora cuando el texto visible viene como "Departing at: 15:40" o "Arriving at: 05:40"
+ner = { type: "CLASS", value: "edu.stanford.nlp.ling.CoreAnnotations$NamedEntityTagAnnotation" }
+
+{
+  ruleType: "tokens",
+  pattern: ([{word:/Departing|Arriving/}] [{word:/at/}] [{word:/:/}]? (([{word:/\\d{1,2}:\\d{2}/}]))),
+  action: Annotate($2, ner, "TIME"),
+  result: "TIME"
+}

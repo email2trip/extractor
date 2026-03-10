@@ -296,8 +296,9 @@ public record FlightExtractionResult(
 		int earliestSelectedIndex = -1;
 		for (int index = entityMentions.size() - 1; index >= 0 && selectedValues.size() < requiredDistinctValues; index--) {
 			CoreEntityMention entityMention = entityMentions.get(index);
-			if (entityType.toString().equals(entityMention.entityType()) && !selectedValues.contains(entityMention.text())) {
-				selectedValues.add(entityMention.text());
+			String entityText = resolvedEntityTextOfType(entityMention, entityType);
+			if (entityText != null && !selectedValues.contains(entityText)) {
+				selectedValues.add(entityText);
 				earliestSelectedIndex = index;
 			}
 		}
@@ -320,8 +321,9 @@ public record FlightExtractionResult(
 	private static List<String> distinctEntityTextsOfType(List<CoreEntityMention> entityMentions, CustomEntityType entityType) {
 		List<String> entityTexts = new ArrayList<>();
 		for (CoreEntityMention entityMention : entityMentions) {
-			if (entityType.toString().equals(entityMention.entityType()) && !entityTexts.contains(entityMention.text())) {
-				entityTexts.add(entityMention.text());
+			String entityText = resolvedEntityTextOfType(entityMention, entityType);
+			if (entityText != null && !entityTexts.contains(entityText)) {
+				entityTexts.add(entityText);
 			}
 		}
 		return entityTexts;
@@ -344,15 +346,17 @@ public record FlightExtractionResult(
 		if (searchFromEnd) {
 			for (int index = entityMentions.size() - 1; index >= 0 && entityTexts.size() < limit; index--) {
 				CoreEntityMention entityMention = entityMentions.get(index);
-				if (entityType.toString().equals(entityMention.entityType()) && !entityTexts.contains(entityMention.text())) {
-					entityTexts.addFirst(entityMention.text());
+				String entityText = resolvedEntityTextOfType(entityMention, entityType);
+				if (entityText != null && !entityTexts.contains(entityText)) {
+					entityTexts.addFirst(entityText);
 				}
 			}
 			return entityTexts;
 		}
 		for (CoreEntityMention entityMention : entityMentions) {
-			if (entityType.toString().equals(entityMention.entityType()) && !entityTexts.contains(entityMention.text())) {
-				entityTexts.add(entityMention.text());
+			String entityText = resolvedEntityTextOfType(entityMention, entityType);
+			if (entityText != null && !entityTexts.contains(entityText)) {
+				entityTexts.add(entityText);
 				if (entityTexts.size() == limit) {
 					return entityTexts;
 				}
@@ -419,6 +423,26 @@ public record FlightExtractionResult(
 		return times.isEmpty() ? null : times.getFirst();
 	}
 
+	private static String resolvedEntityTextOfType(CoreEntityMention entityMention, CustomEntityType entityType) {
+		if (entityType.toString().equals(entityMention.entityType())) {
+			if (CustomEntityType.AIRPORT_CODE.equals(entityType)) {
+				return normalizeAirportCode(entityMention.text());
+			}
+			return entityMention.text();
+		}
+		return null;
+	}
+
+	// Algunas reglas de aeropuertos ahora matchean "EZE Buenos Aires" para mejorar layouts linealizados.
+	// En el resultado final conservamos solo el código IATA inicial.
+	private static String normalizeAirportCode(String airportCodeText) {
+		if (airportCodeText == null || airportCodeText.isBlank()) {
+			return airportCodeText;
+		}
+		String[] airportCodeParts = airportCodeText.split("\\s+");
+		return airportCodeParts[0];
+	}
+
 	private static String normalizeDate(CoreEntityMention entityMention) {
 		if (!entityMention.text().matches(".*\\d.*")) {
 			return null;
@@ -451,17 +475,24 @@ public record FlightExtractionResult(
 		if (rawPassenger == null) {
 			return null;
 		}
-		if (!rawPassenger.matches("[A-Z][A-Z'\\-]*, [A-Z][A-Z'\\-]*(?: [A-Z][A-Z'\\-]*)* (MR|MRS|MS|MISS|DR)")) {
-			return rawPassenger;
+		if (rawPassenger.matches("[A-Z][A-Z'\\-]*, [A-Z][A-Z'\\-]*(?: [A-Z][A-Z'\\-]*)* (MR|MRS|MS|MISS|DR)")) {
+			String[] passengerParts = rawPassenger.split(", ", 2);
+			String surname = passengerParts[0];
+			String[] trailingParts = passengerParts[1].split(" ");
+			List<String> givenNames = new ArrayList<>();
+			for (int index = 0; index < trailingParts.length - 1; index++) {
+				givenNames.add(toTitleCase(trailingParts[index]));
+			}
+			return toTitleCase(surname) + " " + String.join(" ", givenNames);
 		}
-		String[] passengerParts = rawPassenger.split(", ", 2);
-		String surname = passengerParts[0];
-		String[] trailingParts = passengerParts[1].split(" ");
-		List<String> givenNames = new ArrayList<>();
-		for (int index = 0; index < trailingParts.length - 1; index++) {
-			givenNames.add(toTitleCase(trailingParts[index]));
+		if (rawPassenger.matches("[A-Z][A-Z'\\-]*(?: [A-Z][A-Z'\\-]*)+")) {
+			List<String> passengerWords = new ArrayList<>();
+			for (String word : rawPassenger.split(" ")) {
+				passengerWords.add(toTitleCase(word));
+			}
+			return String.join(" ", passengerWords);
 		}
-		return toTitleCase(surname) + " " + String.join(" ", givenNames);
+		return rawPassenger;
 	}
 
 	private static String normalizeCompactDate(String rawDate) {

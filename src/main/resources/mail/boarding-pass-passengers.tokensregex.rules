@@ -8,3 +8,10 @@ ner = { type: "CLASS", value: "edu.stanford.nlp.ling.CoreAnnotations$NamedEntity
   action: Annotate($1, ner, "PERSON"),
   result: "PERSON"
 }
+
+{
+  ruleType: "tokens",
+  pattern: ([{word:/PASSENGERS/}] [{word:/ON/}] [{word:/THIS/}] [{word:/BOOKING/}] (([{word:/[A-Z][A-Z'\\-]*/}] [{word:/[A-Z][A-Z'\\-]*/}]))),
+  action: Annotate($2, ner, "PERSON"),
+  result: "PERSON"
+}

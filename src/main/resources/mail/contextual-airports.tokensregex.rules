@@ -1,0 +1,10 @@
+# https://stanfordnlp.github.io/CoreNLP/tokensregex.html
+# Rescata el aeropuerto contextual cuando el texto visible queda como "EZE Buenos Aires Departing at"
+ner = { type: "CLASS", value: "edu.stanford.nlp.ling.CoreAnnotations$NamedEntityTagAnnotation" }
+
+{
+  ruleType: "tokens",
+  pattern: ((([{word:/[A-Z]{3}/}] [{word:/[A-Z][A-Za-z'.-]*/}] [{word:/[A-Z][A-Za-z'.-]*/}]?)) [{word:/Departing|Arriving/}] [{word:/at/}] [{word:/:/}]?),
+  action: Annotate($2, ner, "AIRPORT_CODE"),
+  result: "AIRPORT_CODE"
+}
