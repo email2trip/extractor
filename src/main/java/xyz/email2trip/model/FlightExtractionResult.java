@@ -10,6 +10,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -132,19 +133,28 @@ public record FlightExtractionResult(
 				segment = buildSegment(flightNumber, mentionsAfterFlight, joinMentions(mentionsUpToFlight, mentionsAfterFlight), false);
 			}
 			if (segment != null) {
-				addDistinctSegment(segments, segment);
+				addOrReplaceSegmentByFlightNumber(segments, segment);
 			}
 		}
+		segments.sort(Comparator
+				.comparing(FlightSegment::departureDate, Comparator.nullsLast(String::compareTo))
+				.thenComparing(FlightSegment::departureTime, Comparator.nullsLast(String::compareTo))
+				.thenComparing(FlightSegment::flightNumber));
 		return segments;
 	}
 
 	/**
-	 * Evita duplicar el mismo tramo cuando el mail repite el vuelo en otra sección, por ejemplo la de equipaje (024).
+	 * Evita conservar dos segmentos para el mismo vuelo cuando el mail repite el número en resúmenes o baggage.
 	 */
-	private static void addDistinctSegment(List<FlightSegment> segments, FlightSegment candidateSegment) {
-		if (!segments.contains(candidateSegment)) {
-			segments.add(candidateSegment);
+	private static void addOrReplaceSegmentByFlightNumber(List<FlightSegment> segments, FlightSegment candidateSegment) {
+		for (int index = 0; index < segments.size(); index++) {
+			FlightSegment existingSegment = segments.get(index);
+			if (existingSegment.flightNumber().equals(candidateSegment.flightNumber())) {
+				segments.set(index, candidateSegment);
+				return;
+			}
 		}
+		segments.add(candidateSegment);
 	}
 
 	/**
