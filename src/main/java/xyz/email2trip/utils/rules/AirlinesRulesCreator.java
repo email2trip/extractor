@@ -84,7 +84,7 @@ public class AirlinesRulesCreator extends AbstractRulesCreator {
     @Override
     protected String mapRuleValue(List<String> columns, Map<String, Integer> columnIndexes) {
         String iataCode = getColumn(columns, columnIndexes, IATA_CODE_COLUMN).trim().toUpperCase();
-        String pattern = iataCode + "\\d{3,4}";
+        String pattern = iataCode + "\\d{2,4}";
         return String.join("\t", pattern, FLIGHT_NUMBER_TAG, OVERWRITE_TYPES, WEIGHT);
     }
 

@@ -115,9 +115,9 @@ public class FlightPipeline {
 
 	private static String normalizeFlightNumbers(String text) {
 		Pattern FLIGHT_NUMBER_WITH_HYPHEN_SEPARATOR =
-				Pattern.compile("\\b([A-Z][A-Z0-9]|[0-9][A-Z]|[A-Z][0-9])\\s*[-–]\\s*(\\d{3,4})\\b");
+				Pattern.compile("\\b([A-Z][A-Z0-9]|[0-9][A-Z]|[A-Z][0-9])\\s*[-–]\\s*(\\d{2,4})\\b");
 		Pattern FLIGHT_NUMBER_WITH_SPACE_SEPARATOR =
-				Pattern.compile("\\b([A-Z][A-Z0-9]|[0-9][A-Z]|[A-Z][0-9])\\s+(\\d{3,4})\\b");
+				Pattern.compile("\\b([A-Z][A-Z0-9]|[0-9][A-Z]|[A-Z][0-9])\\s+(\\d{2,4})\\b");
 		String normalizedText = FLIGHT_NUMBER_WITH_HYPHEN_SEPARATOR.matcher(text).replaceAll("$1$2");
 		return FLIGHT_NUMBER_WITH_SPACE_SEPARATOR.matcher(normalizedText).replaceAll("$1$2");
 	}
