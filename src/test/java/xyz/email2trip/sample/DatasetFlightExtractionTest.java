@@ -2,7 +2,9 @@ package xyz.email2trip.sample;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
+import org.junit.jupiter.api.Assumptions;
 import xyz.email2trip.model.CustomEntityType;
 import xyz.email2trip.model.FlightExtractionResult;
 import xyz.email2trip.pipeline.FlightExtractionService;
@@ -19,11 +21,26 @@ public class DatasetFlightExtractionTest {
     private static final Path DATASET_CSV_PATH = Path.of("../dataset/data/structured/dataset.csv");
     private static final Set<String> SUPPORTED_FLIGHT_TYPES = Set.of(
             "flight_confirmation", "flight_checkin_reminder", "flight_boarding_pass");
+    private static final String SINGLE_EMAIL_PROPERTY = "dataset.rawFilename";
+
+    // Permite depurar un caso puntual sin correr toda la suite del dataset.
+    @Test
+    public void extractExpectedFlightEntitiesFromSelectedDatasetEmail() throws IOException {
+        String rawFilename = System.getProperty(SINGLE_EMAIL_PROPERTY);
+        Assumptions.assumeTrue(rawFilename != null && !rawFilename.isBlank(),
+                "Set -D%s=flight_042.eml to run a single dataset email.".formatted(SINGLE_EMAIL_PROPERTY));
+        Map<String, ExpectedFlightExtraction> expectedByFile = loadExpectedExtractions();
+        ExpectedFlightExtraction expected = expectedByFile.get(rawFilename);
+        Assertions.assertNotNull(expected,
+                "No supported English dataset row found for raw_filename='%s'.".formatted(rawFilename));
+        assertEmailMatchesDataset(rawFilename, expected);
+    }
 
     @TestFactory
     public Stream<DynamicTest> extractExpectedFlightEntitiesFromAllDatasetEmails() throws IOException {
         Map<String, ExpectedFlightExtraction> expectedByFile = loadExpectedExtractions();
         return expectedByFile.entrySet().stream()
+                .sorted(Map.Entry.comparingByKey())
                 .map(entry -> DynamicTest.dynamicTest(entry.getKey(),
                         () -> assertEmailMatchesDataset(entry.getKey(), entry.getValue())));
     }

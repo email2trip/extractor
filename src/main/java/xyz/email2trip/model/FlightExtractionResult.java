@@ -15,6 +15,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 public record FlightExtractionResult(
 		String pnr,
@@ -31,8 +32,11 @@ public record FlightExtractionResult(
 
 	public static FlightExtractionResult from(CoreDocument doc) {
 		List<CoreEntityMention> entityMentions = doc.entityMentions();
+		List<FlightSegment> segments = inferSegments(entityMentions);
 		// Datos RAW donde se indica en sets lo identificado
-		Set<String> flightNumbers = distinctEntityTextSetOfType(entityMentions, CustomEntityType.FLIGHT_NUMBER);
+		Set<String> flightNumbers = segments.stream()
+				.map(FlightSegment::flightNumber)
+				.collect(Collectors.toSet());
 		Set<String> airportCodes = distinctEntityTextSetOfType(entityMentions, CustomEntityType.AIRPORT_CODE);
 		Set<String> airportNames = distinctEntityTextSetOfType(entityMentions, CustomEntityType.AIRPORT_NAME);
 		Set<String> airlineNames = distinctEntityTextSetOfType(entityMentions, CustomEntityType.AIRLINE_NAME);
@@ -43,7 +47,6 @@ public record FlightExtractionResult(
 		// Por ahora la primera PERSON que aparece. Podrían ser más o elegir de la mayor confidence
 		String passenger = inferPassenger(doc);
 		// Los segmentos, donde cada segmento es un código de vuelo, un aeropuerto de origen y uno de destino
-		List<FlightSegment> segments = inferSegments(entityMentions);
 		return new FlightExtractionResult(
 				pnr,
 				passenger,
@@ -105,10 +108,15 @@ public record FlightExtractionResult(
 	}
 
 	/**
-	 * Intenta primero el patrón clásico donde aeropuertos/horas vienen antes del vuelo.
+	 * Layouts posibles. Se intentan las 3 estrategias
+	 * 1. Intenta primero el patrón clásico donde aeropuertos/horas vienen antes del vuelo.
+	 * AIRPORT ... TIME ... AIRPORT ... TIME ... FLIGHT_NUMBE
 	 * LGA 08:35 YUL 09:59 AC8633
-	 * Sino prueba un layout de boarding pass donde el vuelo aparece antes de aeropuertos y horas.
+	 * 2. Sino prueba un layout de boarding pass donde el vuelo aparece antes de aeropuertos y horas.
+	 * DATE ... FLIGHT_NUMBER ... AIRPORT ... TIME ... AIRPORT ... TIME
 	 * 22SEP25 OS208 FRA 12:50 VIE 14:15
+	 * 3. Layout partido que se obtiene al "aplanar" una tabla html (separatedTemporalContext)
+	 * AIRPORT ... AIRPORT ... FLIGHT_NUMBER ... DEPARTS DATE TIME ... ARRIVES DATE TIME
 	 */
 	private static List<FlightSegment> inferSegments(List<CoreEntityMention> entityMentions) {
 		List<FlightSegment> segments = new ArrayList<>();
@@ -127,9 +135,16 @@ public record FlightExtractionResult(
 			String flightNumber = entityMentions.get(flightMentionIndex).text();
 			List<CoreEntityMention> mentionsBeforeFlight = nonFlightMentions(entityMentions, previousFlightMentionIndex + 1, flightMentionIndex);
 			List<CoreEntityMention> mentionsUpToFlight = nonFlightMentions(entityMentions, 0, flightMentionIndex);
+			List<CoreEntityMention> mentionsAfterFlight = nonFlightMentions(entityMentions, flightMentionIndex + 1, nextFlightMentionIndex);
 			FlightSegment segment = buildSegment(flightNumber, mentionsBeforeFlight, mentionsUpToFlight, true);
+			if (segment == null || shouldUseSeparatedTemporalContext(mentionsBeforeFlight, mentionsAfterFlight)) {
+				FlightSegment separatedContextSegment = buildSegmentWithAirportsBeforeAndTemporalInfoAfter(
+						flightNumber, mentionsBeforeFlight, mentionsAfterFlight);
+				if (separatedContextSegment != null) {
+					segment = separatedContextSegment;
+				}
+			}
 			if (segment == null) {
-				List<CoreEntityMention> mentionsAfterFlight = nonFlightMentions(entityMentions, flightMentionIndex + 1, nextFlightMentionIndex);
 				segment = buildSegment(flightNumber, mentionsAfterFlight, joinMentions(mentionsUpToFlight, mentionsAfterFlight), false);
 			}
 			if (segment != null) {
@@ -170,12 +185,68 @@ public record FlightExtractionResult(
 		if (airportCodes.size() != 2) {
 			return null;
 		}
+		// Un segmento tiene que tener una hora de salida si o si.
+		// Evitamos que tome como código de vuelo a por ej RT0001 que es un código de impuesto (026)
+		String departureTime = inferDepartureTime(airportAndTimeMentions, searchFromEnd);
+		if (departureTime == null) {
+			return null;
+		}
 		return new FlightSegment(
 				flightNumber,
 				airportCodes.getFirst(),
 				airportCodes.getLast(),
-				inferDepartureDate(dateMentions),
-				inferDepartureTime(airportAndTimeMentions, searchFromEnd));
+				inferDepartureDate(dateMentions, true),
+				departureTime);
+	}
+
+	/**
+	 * Soporta layouts como Delta donde la ruta aparece antes del vuelo y el bloque Departs/Arrives después.
+	 * AIRPORT ... AIRPORT ... FLIGHT_NUMBER ... DEPARTS DATE TIME ... ARRIVES DATE TIME
+	 */
+	private static FlightSegment buildSegmentWithAirportsBeforeAndTemporalInfoAfter(
+			String flightNumber,
+			List<CoreEntityMention> airportMentionsBeforeFlight,
+			List<CoreEntityMention> temporalMentionsAfterFlight
+	) {
+		List<String> airportCodes = nearestEntityTextsOfType(airportMentionsBeforeFlight, CustomEntityType.AIRPORT_CODE, true, 2);
+		if (airportCodes.size() != 2) {
+			return null;
+		}
+		String departureTime = inferDepartureTime(temporalMentionsAfterFlight, false);
+		if (departureTime == null) {
+			return null;
+		}
+		return new FlightSegment(
+				flightNumber,
+				airportCodes.getFirst(),
+				airportCodes.getLast(),
+				inferDepartureDate(temporalMentionsAfterFlight, false),
+				departureTime);
+	}
+
+	/**
+	 * Delta ubica el número de vuelo entre la ruta y el bloque Departs/Arrives.
+	 * Solo activamos esta heurística si el bloque posterior arranca con fecha/hora y no con otro aeropuerto.
+	 */
+	private static boolean shouldUseSeparatedTemporalContext(
+			List<CoreEntityMention> mentionsBeforeFlight,
+			List<CoreEntityMention> mentionsAfterFlight
+	) {
+		int firstSelectedAirportIndexBeforeFlight = firstSelectedAirportIndexFromEnd(mentionsBeforeFlight, CustomEntityType.AIRPORT_CODE, 2);
+		if (firstSelectedAirportIndexBeforeFlight == -1) {
+			return false;
+		}
+		int firstAirportIndexAfterFlight = firstIndexOfType(mentionsAfterFlight, CustomEntityType.AIRPORT_CODE);
+		int firstTimeIndexAfterFlight = firstIndexOfType(mentionsAfterFlight, CustomEntityType.TIME);
+		int firstDateIndexAfterFlight = firstIndexOfType(mentionsAfterFlight, CustomEntityType.DATE);
+		boolean temporalInfoBeforeAirports = firstTimeIndexAfterFlight != -1
+				&& (firstAirportIndexAfterFlight == -1 || firstTimeIndexAfterFlight < firstAirportIndexAfterFlight);
+		boolean dateBeforeAirports = firstDateIndexAfterFlight != -1
+				&& (firstAirportIndexAfterFlight == -1 || firstDateIndexAfterFlight < firstAirportIndexAfterFlight);
+		if (!temporalInfoBeforeAirports && !dateBeforeAirports) {
+			return false;
+		}
+		return !containsTemporalInfoFromIndex(mentionsBeforeFlight, firstSelectedAirportIndexBeforeFlight);
 	}
 
 	/**
@@ -196,6 +267,51 @@ public record FlightExtractionResult(
 		List<CoreEntityMention> joinedMentions = new ArrayList<>(leftMentions);
 		joinedMentions.addAll(rightMentions);
 		return joinedMentions;
+	}
+
+	private static int firstIndexOfType(List<CoreEntityMention> entityMentions, CustomEntityType entityType) {
+		for (int index = 0; index < entityMentions.size(); index++) {
+			if (entityType.toString().equals(entityMentions.get(index).entityType())) {
+				return index;
+			}
+		}
+		return -1;
+	}
+
+	private static int lastIndexOfType(List<CoreEntityMention> entityMentions, CustomEntityType entityType) {
+		for (int index = entityMentions.size() - 1; index >= 0; index--) {
+			if (entityType.toString().equals(entityMentions.get(index).entityType())) {
+				return index;
+			}
+		}
+		return -1;
+	}
+
+	private static int firstSelectedAirportIndexFromEnd(
+			List<CoreEntityMention> entityMentions,
+			CustomEntityType entityType,
+			int requiredDistinctValues
+	) {
+		List<String> selectedValues = new ArrayList<>();
+		int earliestSelectedIndex = -1;
+		for (int index = entityMentions.size() - 1; index >= 0 && selectedValues.size() < requiredDistinctValues; index--) {
+			CoreEntityMention entityMention = entityMentions.get(index);
+			if (entityType.toString().equals(entityMention.entityType()) && !selectedValues.contains(entityMention.text())) {
+				selectedValues.add(entityMention.text());
+				earliestSelectedIndex = index;
+			}
+		}
+		return selectedValues.size() == requiredDistinctValues ? earliestSelectedIndex : -1;
+	}
+
+	private static boolean containsTemporalInfoFromIndex(List<CoreEntityMention> entityMentions, int startIndex) {
+		for (int index = startIndex; index < entityMentions.size(); index++) {
+			String entityType = entityMentions.get(index).entityType();
+			if (CustomEntityType.DATE.toString().equals(entityType) || CustomEntityType.TIME.toString().equals(entityType)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -248,17 +364,28 @@ public record FlightExtractionResult(
 	/**
 	 * Usa la última fecha del bloque para evitar tomar la "Date of issue" cuando ya apareció la fecha del vuelo.
 	 */
-	private static String inferDepartureDate(List<CoreEntityMention> blockMentions) {
+	private static String inferDepartureDate(List<CoreEntityMention> blockMentions, boolean searchFromEnd) {
 		String departureDate = null;
+		if (searchFromEnd) {
+			for (CoreEntityMention entityMention : blockMentions) {
+				if (CustomEntityType.DATE.toString().equals(entityMention.entityType())) {
+					String normalizedDate = normalizeDate(entityMention);
+					if (normalizedDate != null) {
+						departureDate = normalizedDate;
+					}
+				}
+			}
+			return departureDate;
+		}
 		for (CoreEntityMention entityMention : blockMentions) {
 			if (CustomEntityType.DATE.toString().equals(entityMention.entityType())) {
 				String normalizedDate = normalizeDate(entityMention);
 				if (normalizedDate != null) {
-					departureDate = normalizedDate;
+					return normalizedDate;
 				}
 			}
 		}
-		return departureDate;
+		return null;
 	}
 
 	/**
