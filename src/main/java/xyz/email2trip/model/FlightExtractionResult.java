@@ -108,15 +108,19 @@ public record FlightExtractionResult(
 	}
 
 	/**
-	 * Layouts posibles. Se intentan las 3 estrategias
+	 * Layouts posibles. Se intentan las 4 estrategias en este orden:
 	 * 1. Intenta primero el patrón clásico donde aeropuertos/horas vienen antes del vuelo.
 	 * AIRPORT ... TIME ... AIRPORT ... TIME ... FLIGHT_NUMBE
 	 * LGA 08:35 YUL 09:59 AC8633
-	 * 2. Sino prueba un layout de boarding pass donde el vuelo aparece antes de aeropuertos y horas.
+	 * 2. Si después del vuelo aparece un bloque completo del tramo, se prioriza ese contexto posterior.
+	 * FLIGHT_NUMBER ... AIRPORT ... TIME ... AIRPORT ... TIME
+	 * AC132 YVR Vancouver Departing at 13:00 YYZ Toronto Arriving at 20:28
+	 * 3. Sino prueba un layout partido donde la ruta aparece antes del vuelo y el bloque temporal después.
+	 * AIRPORT ... AIRPORT ... FLIGHT_NUMBER ... DEPARTS DATE TIME ... ARRIVES DATE TIME
+	 * EZE ATL DL110 Departs 07/20/2020 8:20 PM Arrives 07/21/2020 5:48 AM
+	 * 4. Sino prueba un layout de boarding pass donde el vuelo aparece antes de aeropuertos y horas.
 	 * DATE ... FLIGHT_NUMBER ... AIRPORT ... TIME ... AIRPORT ... TIME
 	 * 22SEP25 OS208 FRA 12:50 VIE 14:15
-	 * 3. Layout partido que se obtiene al "aplanar" una tabla html (separatedTemporalContext)
-	 * AIRPORT ... AIRPORT ... FLIGHT_NUMBER ... DEPARTS DATE TIME ... ARRIVES DATE TIME
 	 */
 	private static List<FlightSegment> inferSegments(List<CoreEntityMention> entityMentions) {
 		List<FlightSegment> segments = new ArrayList<>();
@@ -137,6 +141,11 @@ public record FlightExtractionResult(
 			List<CoreEntityMention> mentionsUpToFlight = nonFlightMentions(entityMentions, 0, flightMentionIndex);
 			List<CoreEntityMention> mentionsAfterFlight = nonFlightMentions(entityMentions, flightMentionIndex + 1, nextFlightMentionIndex);
 			FlightSegment segment = buildSegment(flightNumber, mentionsBeforeFlight, mentionsUpToFlight, true);
+			FlightSegment trailingFlightDetailsSegment = buildSegment(
+					flightNumber, mentionsAfterFlight, joinMentions(mentionsUpToFlight, mentionsAfterFlight), false);
+			if (shouldUseTrailingFlightDetailsContext(mentionsAfterFlight, trailingFlightDetailsSegment)) {
+				segment = trailingFlightDetailsSegment;
+			}
 			if (segment == null || shouldUseSeparatedTemporalContext(mentionsBeforeFlight, mentionsAfterFlight)) {
 				FlightSegment separatedContextSegment = buildSegmentWithAirportsBeforeAndTemporalInfoAfter(
 						flightNumber, mentionsBeforeFlight, mentionsAfterFlight);
@@ -145,7 +154,7 @@ public record FlightExtractionResult(
 				}
 			}
 			if (segment == null) {
-				segment = buildSegment(flightNumber, mentionsAfterFlight, joinMentions(mentionsUpToFlight, mentionsAfterFlight), false);
+				segment = trailingFlightDetailsSegment;
 			}
 			if (segment != null) {
 				addOrReplaceSegmentByFlightNumber(segments, segment);
@@ -250,6 +259,17 @@ public record FlightExtractionResult(
 	}
 
 	/**
+	 * Algunos reminders de Air Canada ponen cada tramo como FLIGHT + ruta/horarios después del código.
+	 * Si después del vuelo aparecen marcadores "Departing"/"Arriving", usamos ese bloque para armar el segmento.
+	 */
+	private static boolean shouldUseTrailingFlightDetailsContext(
+			List<CoreEntityMention> mentionsAfterFlight,
+			FlightSegment trailingFlightDetailsSegment
+	) {
+		return trailingFlightDetailsSegment != null && containsTravelMarker(mentionsAfterFlight);
+	}
+
+	/**
 	 * Recorta una ventana sin el FLIGHT_NUMBER para poder reutilizar la misma lógica en layouts distintos.
 	 */
 	private static List<CoreEntityMention> nonFlightMentions(List<CoreEntityMention> entityMentions, int startInclusive, int endExclusive) {
@@ -296,10 +316,13 @@ public record FlightExtractionResult(
 		int earliestSelectedIndex = -1;
 		for (int index = entityMentions.size() - 1; index >= 0 && selectedValues.size() < requiredDistinctValues; index--) {
 			CoreEntityMention entityMention = entityMentions.get(index);
-			String entityText = resolvedEntityTextOfType(entityMention, entityType);
-			if (entityText != null && !selectedValues.contains(entityText)) {
-				selectedValues.add(entityText);
-				earliestSelectedIndex = index;
+			List<String> entityTexts = resolvedEntityTextsOfType(entityMention, entityType);
+			for (int textIndex = entityTexts.size() - 1; textIndex >= 0 && selectedValues.size() < requiredDistinctValues; textIndex--) {
+				String entityText = entityTexts.get(textIndex);
+				if (!selectedValues.contains(entityText)) {
+					selectedValues.add(entityText);
+					earliestSelectedIndex = index;
+				}
 			}
 		}
 		return selectedValues.size() == requiredDistinctValues ? earliestSelectedIndex : -1;
@@ -315,15 +338,25 @@ public record FlightExtractionResult(
 		return false;
 	}
 
+	private static boolean containsTravelMarker(List<CoreEntityMention> entityMentions) {
+		for (CoreEntityMention entityMention : entityMentions) {
+			if (CustomEntityType.FLIGHT_SEGMENT_MARKER.toString().equals(entityMention.entityType())) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/**
 	 * Devuelve los textos distintos de un tipo en orden de aparicion para usarlos en la inferencia del tramo.
 	 */
 	private static List<String> distinctEntityTextsOfType(List<CoreEntityMention> entityMentions, CustomEntityType entityType) {
 		List<String> entityTexts = new ArrayList<>();
 		for (CoreEntityMention entityMention : entityMentions) {
-			String entityText = resolvedEntityTextOfType(entityMention, entityType);
-			if (entityText != null && !entityTexts.contains(entityText)) {
-				entityTexts.add(entityText);
+			for (String entityText : resolvedEntityTextsOfType(entityMention, entityType)) {
+				if (!entityTexts.contains(entityText)) {
+					entityTexts.add(entityText);
+				}
 			}
 		}
 		return entityTexts;
@@ -346,19 +379,23 @@ public record FlightExtractionResult(
 		if (searchFromEnd) {
 			for (int index = entityMentions.size() - 1; index >= 0 && entityTexts.size() < limit; index--) {
 				CoreEntityMention entityMention = entityMentions.get(index);
-				String entityText = resolvedEntityTextOfType(entityMention, entityType);
-				if (entityText != null && !entityTexts.contains(entityText)) {
-					entityTexts.addFirst(entityText);
+				List<String> resolvedEntityTexts = resolvedEntityTextsOfType(entityMention, entityType);
+				for (int textIndex = resolvedEntityTexts.size() - 1; textIndex >= 0 && entityTexts.size() < limit; textIndex--) {
+					String entityText = resolvedEntityTexts.get(textIndex);
+					if (!entityTexts.contains(entityText)) {
+						entityTexts.addFirst(entityText);
+					}
 				}
 			}
 			return entityTexts;
 		}
 		for (CoreEntityMention entityMention : entityMentions) {
-			String entityText = resolvedEntityTextOfType(entityMention, entityType);
-			if (entityText != null && !entityTexts.contains(entityText)) {
-				entityTexts.add(entityText);
-				if (entityTexts.size() == limit) {
-					return entityTexts;
+			for (String entityText : resolvedEntityTextsOfType(entityMention, entityType)) {
+				if (!entityTexts.contains(entityText)) {
+					entityTexts.add(entityText);
+					if (entityTexts.size() == limit) {
+						return entityTexts;
+					}
 				}
 			}
 		}
@@ -423,24 +460,29 @@ public record FlightExtractionResult(
 		return times.isEmpty() ? null : times.getFirst();
 	}
 
-	private static String resolvedEntityTextOfType(CoreEntityMention entityMention, CustomEntityType entityType) {
+	private static List<String> resolvedEntityTextsOfType(CoreEntityMention entityMention, CustomEntityType entityType) {
 		if (entityType.toString().equals(entityMention.entityType())) {
 			if (CustomEntityType.AIRPORT_CODE.equals(entityType)) {
-				return normalizeAirportCode(entityMention.text());
+				return normalizeAirportCodes(entityMention.text());
 			}
-			return entityMention.text();
+			return List.of(entityMention.text());
 		}
-		return null;
+		return List.of();
 	}
 
-	// Algunas reglas de aeropuertos ahora matchean "EZE Buenos Aires" para mejorar layouts linealizados.
-	// En el resultado final conservamos solo el código IATA inicial.
-	private static String normalizeAirportCode(String airportCodeText) {
+	// Algunas reglas de aeropuertos ahora matchean "EZE Buenos Aires" o unifican varios IATA consecutivos.
+	// En el resultado final devolvemos cada código IATA individual para no perder aeropuertos válidos.
+	private static List<String> normalizeAirportCodes(String airportCodeText) {
 		if (airportCodeText == null || airportCodeText.isBlank()) {
-			return airportCodeText;
+			return List.of();
 		}
-		String[] airportCodeParts = airportCodeText.split("\\s+");
-		return airportCodeParts[0];
+		List<String> airportCodes = new ArrayList<>();
+		for (String airportCodePart : airportCodeText.split("\\s+")) {
+			if (airportCodePart.matches("[A-Z]{3}") && !airportCodes.contains(airportCodePart)) {
+				airportCodes.add(airportCodePart);
+			}
+		}
+		return airportCodes;
 	}
 
 	private static String normalizeDate(CoreEntityMention entityMention) {
@@ -474,6 +516,9 @@ public record FlightExtractionResult(
 	private static String normalizePassenger(String rawPassenger) {
 		if (rawPassenger == null) {
 			return null;
+		}
+		if (rawPassenger.matches("(Mr\\.?|Mrs\\.?|Ms\\.?|Miss|Dr\\.?)\\s+.+")) {
+			rawPassenger = rawPassenger.replaceFirst("^(Mr\\.?|Mrs\\.?|Ms\\.?|Miss|Dr\\.?)\\s+", "");
 		}
 		if (rawPassenger.matches("[A-Z][A-Z'\\-]*, [A-Z][A-Z'\\-]*(?: [A-Z][A-Z'\\-]*)* (MR|MRS|MS|MISS|DR)")) {
 			String[] passengerParts = rawPassenger.split(", ", 2);

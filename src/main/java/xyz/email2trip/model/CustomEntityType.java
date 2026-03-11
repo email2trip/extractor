@@ -8,6 +8,7 @@ public enum CustomEntityType {
 	PERSON("😃"),
 	DATE("📅"),
 	TIME("🕒"),
+	FLIGHT_SEGMENT_MARKER(""),
 	AIRPORT_NAME("✅"), // Por ahora las identificamos para que no sean falsos positivos de PERSON
 	AIRLINE_NAME("✅");
 
