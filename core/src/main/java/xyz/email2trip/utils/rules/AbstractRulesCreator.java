@@ -1,5 +1,7 @@
 package xyz.email2trip.utils.rules;
 
+import xyz.email2trip.common.csv.CsvLineParser;
+
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -68,7 +70,7 @@ public abstract class AbstractRulesCreator {
             if (firstLine == null || firstLine.isBlank()) {
                 throw new IllegalArgumentException("CSV dataset is empty: " + csvPath);
             }
-            List<String> firstRowColumns = parseCsvLine(firstLine);
+            List<String> firstRowColumns = CsvLineParser.parse(firstLine);
             Map<String, Integer> columnIndexes = resolveColumnIndexes(firstRowColumns);
             Set<String> rules = new HashSet<>();
             if (!hasHeaderRow() && includeRow(firstRowColumns, columnIndexes)) {
@@ -79,7 +81,7 @@ public abstract class AbstractRulesCreator {
                 if (line.isBlank()) {
                     continue;
                 }
-                List<String> columns = parseCsvLine(line);
+                List<String> columns = CsvLineParser.parse(line);
                 if (includeRow(columns, columnIndexes)) {
                     rules.addAll(mapRuleValues(columns, columnIndexes));
                 }
@@ -154,35 +156,6 @@ public abstract class AbstractRulesCreator {
             escapedToken.append(currentChar);
         }
         return escapedToken.toString();
-    }
-
-    private static List<String> parseCsvLine(String line) {
-        List<String> columns = new ArrayList<>();
-        StringBuilder currentColumn = new StringBuilder();
-        boolean insideQuotes = false;
-        for (int index = 0; index < line.length(); index++) {
-            char currentChar = line.charAt(index);
-            if (currentChar == '"') {
-                if (insideQuotes && index + 1 < line.length() && line.charAt(index + 1) == '"') {
-                    currentColumn.append('"');
-                    index++;
-                } else {
-                    insideQuotes = !insideQuotes;
-                }
-                continue;
-            }
-            if (currentChar == ',' && !insideQuotes) {
-                columns.add(currentColumn.toString());
-                currentColumn.setLength(0);
-                continue;
-            }
-            currentColumn.append(currentChar);
-        }
-        if (insideQuotes) {
-            throw new IllegalArgumentException("Malformed CSV row with unclosed quotes");
-        }
-        columns.add(currentColumn.toString());
-        return columns;
     }
 
     private static void writeRules(Path outputPath, List<String> rules) throws IOException {

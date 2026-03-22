@@ -14,9 +14,9 @@ public class AirlinesRulesCreator extends AbstractRulesCreator {
     private static final String OVERWRITE_TYPES = "O,MISC";
     private static final String WEIGHT = "2.0";
     private static final Path DEFAULT_INPUT =
-            Path.of("src/main/resources/dataset/airlines.csv").toAbsolutePath().normalize();
+            Path.of("core/src/main/resources/dataset/airlines.csv").toAbsolutePath().normalize();
     private static final Path DEFAULT_OUTPUT =
-            Path.of("src/main/resources/mail/airlines.rules").toAbsolutePath().normalize();
+            Path.of("core/src/main/resources/mail/airlines.rules").toAbsolutePath().normalize();
 
     static void main() {
         new AirlinesRulesCreator().generateDefaultRules();

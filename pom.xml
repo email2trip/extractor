@@ -19,8 +19,10 @@
     <name>extractor-parent</name>
 
     <modules>
+        <module>common</module>
         <module>core</module>
         <module>api</module>
+        <module>enricher</module>
         <module>client</module>
         <module>server</module>
     </modules>

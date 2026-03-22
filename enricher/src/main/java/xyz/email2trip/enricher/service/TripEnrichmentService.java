@@ -1,0 +1,91 @@
+package xyz.email2trip.enricher.service;
+
+import xyz.email2trip.api.AirlineDetails;
+import xyz.email2trip.api.AirportDetails;
+import xyz.email2trip.api.EnrichedFlightSegment;
+import xyz.email2trip.api.TripEnrichment;
+import xyz.email2trip.enricher.model.AirlineLookupRecord;
+import xyz.email2trip.enricher.model.AirportLookupRecord;
+import xyz.email2trip.enricher.repository.AirlineRepository;
+import xyz.email2trip.enricher.repository.AirportRepository;
+import xyz.email2trip.model.FlightExtractionResult;
+
+import java.util.List;
+import java.util.Optional;
+
+public class TripEnrichmentService {
+
+    private final AirportRepository airportRepository;
+    private final AirlineRepository airlineRepository;
+
+    public TripEnrichmentService(AirportRepository airportRepository, AirlineRepository airlineRepository) {
+        this.airportRepository = airportRepository;
+        this.airlineRepository = airlineRepository;
+    }
+
+    public TripEnrichment enrich(FlightExtractionResult extraction) {
+        if (extraction == null || extraction.segments() == null || extraction.segments().isEmpty()) {
+            return new TripEnrichment(List.of());
+        }
+        List<EnrichedFlightSegment> segments = extraction.segments().stream()
+                .map(this::enrichSegment)
+                .toList();
+        return new TripEnrichment(segments);
+    }
+
+    private EnrichedFlightSegment enrichSegment(FlightExtractionResult.FlightSegment segment) {
+        return new EnrichedFlightSegment(
+                segment.flightNumber(),
+                segment.departureDate(),
+                segment.departureTime(),
+                airportRepository.findByIataCode(segment.departureAirport())
+                        .map(TripEnrichmentService::toAirportDetails)
+                        .orElse(null),
+                airportRepository.findByIataCode(segment.arrivalAirport())
+                        .map(TripEnrichmentService::toAirportDetails)
+                        .orElse(null),
+                findAirline(segment.flightNumber())
+                        .map(TripEnrichmentService::toAirlineDetails)
+                        .orElse(null)
+        );
+    }
+
+    private Optional<AirlineLookupRecord> findAirline(String flightNumber) {
+        String normalizedFlightNumber = normalizeFlightNumber(flightNumber);
+        if (normalizedFlightNumber == null || normalizedFlightNumber.length() < 2) {
+            return Optional.empty();
+        }
+        return airlineRepository.findByCode(normalizedFlightNumber.substring(0, 2));
+    }
+
+    private static String normalizeFlightNumber(String flightNumber) {
+        if (flightNumber == null) {
+            return null;
+        }
+        String normalized = flightNumber.replaceAll("\\s+", "").trim().toUpperCase();
+        return normalized.isEmpty() ? null : normalized;
+    }
+
+    private static AirportDetails toAirportDetails(AirportLookupRecord airport) {
+        return new AirportDetails(
+                airport.iataCode(),
+                airport.name(),
+                airport.countryCode(),
+                airport.countryName(),
+                airport.latitude(),
+                airport.longitude(),
+                airport.homeLink(),
+                airport.wikipediaLink()
+        );
+    }
+
+    private static AirlineDetails toAirlineDetails(AirlineLookupRecord airline) {
+        return new AirlineDetails(
+                airline.code(),
+                airline.name(),
+                airline.alias(),
+                airline.country()
+        );
+    }
+
+}

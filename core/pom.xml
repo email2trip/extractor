@@ -15,6 +15,11 @@
 
     <dependencies>
         <dependency>
+            <groupId>xyz.email2trip</groupId>
+            <artifactId>extractor-common</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
             <groupId>edu.stanford.nlp</groupId>
             <artifactId>stanford-corenlp</artifactId>
         </dependency>

@@ -9,7 +9,9 @@ Extracción de campos relevantes de reservas de viajes
 - `server`: aplicación web que permite arrastrar un .EML, dispara el pipeline de core y permite ver los resultados
 (Spring Boot)
 - `client`: frontend web estático (Thymeleaf)
+- `enricher`: repositorios de CSV en memoria para obtener más información a partir de un código de aeropuerto o de aerolínea
 - `api`: entidades del modelo compartidas por los módulos
+- `common`: utilidades comunes como la lectura de un csv usada tanto para la creación de reglas NLP (`core`) y para los repositorios de CSV (`enricher`)
 
 ## Dependencias Core
 

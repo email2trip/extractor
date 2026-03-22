@@ -14,9 +14,9 @@ public class AirportNamesRulesCreator extends AbstractRulesCreator {
     private static final String OVERWRITE_TYPES = "O,MISC,ORGANIZATION,PERSON";
     private static final String WEIGHT = "2.0";
     private static final Path DEFAULT_INPUT =
-            Path.of("src/main/resources/dataset/airports.csv").toAbsolutePath().normalize();
+            Path.of("core/src/main/resources/dataset/airports.csv").toAbsolutePath().normalize();
     private static final Path DEFAULT_OUTPUT =
-            Path.of("src/main/resources/mail/airport-names.rules").toAbsolutePath().normalize();
+            Path.of("core/src/main/resources/mail/airport-names.rules").toAbsolutePath().normalize();
 
     static void main() {
         new AirportNamesRulesCreator().generateDefaultRules();

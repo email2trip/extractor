@@ -3,6 +3,8 @@ package xyz.email2trip.server.service;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import xyz.email2trip.api.ExtractionResponse;
+import xyz.email2trip.api.TripEnrichment;
+import xyz.email2trip.enricher.service.TripEnrichmentService;
 import xyz.email2trip.pipeline.FlightExtractionService;
 import xyz.email2trip.pipeline.FlightPipelineResult;
 
@@ -14,9 +16,14 @@ import java.nio.file.Path;
 public class ExtractionApplicationService {
 
     private final ExtractionAuditService extractionAuditService;
+    private final TripEnrichmentService tripEnrichmentService;
 
-    public ExtractionApplicationService(ExtractionAuditService extractionAuditService) {
+    public ExtractionApplicationService(
+            ExtractionAuditService extractionAuditService,
+            TripEnrichmentService tripEnrichmentService
+    ) {
         this.extractionAuditService = extractionAuditService;
+        this.tripEnrichmentService = tripEnrichmentService;
     }
 
     public ExtractionResponse extractFromEml(MultipartFile file) throws IOException {
@@ -28,7 +35,8 @@ public class ExtractionApplicationService {
         try {
             Files.write(tempFile, emlBytes);
             FlightPipelineResult pipelineResult = FlightExtractionService.extractFromEml(tempFile);
-            ExtractionResponse response = ExtractionResponse.from(pipelineResult);
+            TripEnrichment enrichment = tripEnrichmentService.enrich(pipelineResult.extraction());
+            ExtractionResponse response = ExtractionResponse.from(pipelineResult, enrichment);
             extractionAuditService.logSuccess(file.getOriginalFilename(), emlBytes, response);
             return response;
         } catch (Exception exception) {
