@@ -11,6 +11,7 @@ import xyz.email2trip.enricher.repository.AirportRepository;
 import xyz.email2trip.model.FlightExtractionResult;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 public class TripEnrichmentService {
@@ -84,8 +85,22 @@ public class TripEnrichmentService {
                 airline.code(),
                 airline.name(),
                 airline.alias(),
-                airline.country()
+                airline.country(),
+                countryCodeFor(airline.country())
         );
+    }
+
+    private static String countryCodeFor(String countryName) {
+        if (countryName == null || countryName.isBlank()) {
+            return null;
+        }
+        for (String isoCountry : Locale.getISOCountries()) {
+            Locale locale = Locale.of("", isoCountry);
+            if (countryName.equalsIgnoreCase(locale.getDisplayCountry(Locale.ENGLISH))) {
+                return isoCountry;
+            }
+        }
+        return null;
     }
 
 }

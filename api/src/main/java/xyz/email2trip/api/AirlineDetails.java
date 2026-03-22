@@ -4,6 +4,7 @@ public record AirlineDetails(
         String code,
         String name,
         String alias,
-        String country
+        String country,
+        String countryCode
 ) {
 }

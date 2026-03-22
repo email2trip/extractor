@@ -1,0 +1,142 @@
+:root {
+  --trip-radius: 1rem;
+}
+
+.trip-shell {
+  border-radius: var(--trip-radius);
+}
+
+.segment-map-card {
+  position: relative;
+  overflow: hidden;
+  min-height: 26rem;
+  border-radius: var(--trip-radius);
+  background: #dbe7d3;
+}
+
+.segment-map-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.segment-overlay {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  z-index: 1000;
+  width: min(32rem, calc(100% - 2rem));
+  padding: 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: var(--trip-radius);
+  background: rgba(255, 255, 255, 0.58);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  box-shadow: 0 1rem 2.5rem rgba(16, 24, 40, 0.14);
+}
+
+.segment-overlay-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.segment-meta-card {
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: calc(var(--trip-radius) - 0.1rem);
+  padding: 0.85rem 0.95rem;
+  background: rgba(255, 255, 255, 0.48);
+}
+
+.segment-header-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.segment-header-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #6c757d;
+}
+
+.segment-links-footer {
+  padding: 0.85rem 1rem 0.25rem;
+  color: #6c757d;
+  font-size: 0.9rem;
+}
+
+.segment-links-footer a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  text-decoration: none;
+}
+
+.segment-links-footer a:hover {
+  text-decoration: underline;
+}
+
+.leaflet-container {
+  background: #cad7c2;
+  font-family: inherit;
+}
+
+.leaflet-control-attribution {
+  background: rgba(255, 255, 255, 0.75);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.airport-code-label {
+  padding: 0.2rem 0.45rem;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.86);
+  color: #1f2937;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 0.35rem 0.85rem rgba(15, 23, 42, 0.12);
+}
+
+.airport-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  border-radius: 999px;
+  color: #ffffff;
+  box-shadow: 0 0.4rem 1rem rgba(15, 23, 42, 0.2);
+}
+
+.airport-pin i {
+  font-size: 0.8rem;
+  line-height: 1;
+}
+
+@media (max-width: 992px) {
+  .segment-map-card {
+    min-height: 34rem;
+  }
+
+  .segment-overlay {
+    top: 0.85rem;
+    left: 0.85rem;
+    width: calc(100% - 1.7rem);
+  }
+}
+
+@media (max-width: 576px) {
+  .segment-map-card {
+    min-height: 38rem;
+  }
+
+  .segment-overlay-grid {
+    grid-template-columns: 1fr;
+  }
+}
