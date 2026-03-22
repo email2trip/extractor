@@ -11,3 +11,8 @@ target/
 
 ### Content ###
 **.eml
+
+### Logs ###
+/logs/
+/server/logs/
+*.log
