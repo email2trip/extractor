@@ -48,16 +48,32 @@ dvc get ../dataset data/raw/flight_001.eml -o src/main/resources/mail/flight_001
 
 ## Aplicación Web
 
-Para ejecutar la webapp es necesario ejecutar el módulo `server`:
+Con el valor por defecto:
+
+- Web `http://localhost:8080/`
+- API REST `http://localhost:8080/api/extractions`
+
+### Opción 1: Docker
+
+Para hacer deploy de la webapp es necesario ejecutar compose
+
+```bash
+docker compose up --build
+```
+
+Para detener la webapp:
+
+```bash
+docker compose down
+```
+
+### Opción 2: Spring Boot
+
+Para hacer deploy la webapp es necesario ejecutar el módulo `server`:
 
 ```bash
 ./mvnw -pl server -am spring-boot:run
 ```
-
-La webapp inicia por defecto en el puerto 8080:
-
-- Web `http://localhost:8080/`
-- API REST `http://localhost:8080/api/extractions`
 
 ## Web
 

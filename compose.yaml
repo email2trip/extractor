@@ -1,0 +1,11 @@
+services:
+  webapp:
+    image: extractor-webapp:latest
+    build:
+      context: .
+    environment:
+      APP_PORT: ${APP_PORT}
+    ports:
+      - "${APP_PORT}:${APP_PORT}"
+    volumes:
+      - ./logs:/app/logs

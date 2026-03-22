@@ -1,0 +1,16 @@
+**/target
+
+### IntelliJ IDEA ###
+.idea/
+
+### Mac OS ###
+.DS_Store
+
+### Logs ###
+/logs/
+/server/logs/
+*.log
+
+### Git ###
+.git
+.gitignore
