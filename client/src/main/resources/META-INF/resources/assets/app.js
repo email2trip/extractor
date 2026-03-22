@@ -8,9 +8,14 @@
 const fileForm = document.getElementById("file-form");
 const statusLabel = document.getElementById("status");
 const resultBox = document.getElementById("result");
+const itinerarySummary = document.getElementById("itinerary-summary");
+const itineraryEmpty = document.getElementById("itinerary-empty");
+const itineraryContainer = document.getElementById("itinerary");
 const extractButton = document.getElementById("extract-button");
 const extractSpinner = document.getElementById("extract-spinner");
 const extractButtonLabel = document.getElementById("extract-button-label");
+const fileInput = document.getElementById("mail-file");
+const EXTRACTION_ENDPOINT = "/api/extractions/eml";
 
 function setStatus(message) {
   statusLabel.textContent = message;
@@ -36,9 +41,13 @@ async function handleResponse(response) {
 
 fileForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const fileInput = document.getElementById("mail-file");
   if (!fileInput.files.length) {
     renderJson({ error: "Select an .eml file before running extraction." });
+    renderItinerary(null, {
+      summary: itinerarySummary,
+      emptyState: itineraryEmpty,
+      container: itineraryContainer
+    });
     setStatus("File required");
     return;
   }
@@ -47,14 +56,25 @@ fileForm.addEventListener("submit", async (event) => {
   setStatus("Processing file...");
   setLoading(true);
   try {
-    const response = await fetch("/api/extractions/eml", {
+    const response = await fetch(EXTRACTION_ENDPOINT, {
       method: "POST",
       body: formData
     });
-    renderJson(await handleResponse(response));
+    const payload = await handleResponse(response);
+    renderJson(payload);
+    renderItinerary(payload, {
+      summary: itinerarySummary,
+      emptyState: itineraryEmpty,
+      container: itineraryContainer
+    });
     setStatus("Extraction completed");
   } catch (error) {
     renderJson({ error: error.message });
+    renderItinerary(null, {
+      summary: itinerarySummary,
+      emptyState: itineraryEmpty,
+      container: itineraryContainer
+    });
     setStatus("Error");
   } finally {
     setLoading(false);
