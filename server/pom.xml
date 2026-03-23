@@ -31,6 +31,11 @@
         </dependency>
         <dependency>
             <groupId>xyz.email2trip</groupId>
+            <artifactId>extractor-recommender</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>xyz.email2trip</groupId>
             <artifactId>extractor-client</artifactId>
             <version>${project.version}</version>
             <scope>runtime</scope>

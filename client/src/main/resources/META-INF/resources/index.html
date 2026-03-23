@@ -65,7 +65,11 @@
                         <div class="accordion-item">
                             <h3 class="accordion-header">
                                 <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#raw-json-collapse" aria-expanded="false" aria-controls="raw-json-collapse">
-                                    Raw JSON
+                                    <span>Raw JSON</span>
+                                    <span class="badge text-bg-warning ms-2 d-inline-flex align-items-center gap-1">
+                                        <i class="bi bi-cone-striped"></i>
+                                        <span>Debug</span>
+                                    </span>
                                 </button>
                             </h3>
                             <div id="raw-json-collapse" class="accordion-collapse collapse" data-bs-parent="#raw-json-accordion">
@@ -77,6 +81,56 @@
                     </div>
                 </div>
             </section>
+
+            <section class="card shadow-sm trip-shell mt-4">
+                <div class="card-body p-4 p-lg-5">
+                    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-3">
+                        <h2 class="h1 mb-0 d-flex align-items-center gap-2">
+                            <i class="bi bi-compass-fill text-primary"></i>
+                            <span>Recommendations</span>
+                        </h2>
+                        <span id="recommendation-status" class="text-secondary">Waiting for itinerary</span>
+                    </div>
+                    <div id="recommendation-empty" class="alert alert-secondary mb-4" role="status">
+                        No destination cities available yet.
+                    </div>
+                    <div class="row g-3 align-items-end mb-4">
+                        <div class="col-12 col-md-3 col-lg-2">
+                            <label for="recommendation-days" class="form-label fw-semibold">Days</label>
+                            <input id="recommendation-days" type="number" min="1" max="7" step="1" value="3" class="form-control">
+                        </div>
+                        <div class="col-12 col-md-9 col-lg-10">
+                            <div id="recommendation-buttons" class="d-flex flex-wrap gap-2"></div>
+                        </div>
+                    </div>
+                    <div id="recommendation-content" class="d-grid gap-3 mb-4"></div>
+                    <div class="accordion" id="recommendation-json-accordion">
+                        <div class="accordion-item">
+                            <h3 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#recommendation-json-collapse" aria-expanded="false" aria-controls="recommendation-json-collapse">
+                                    <span>Raw JSON</span>
+                                    <span class="badge text-bg-warning ms-2 d-inline-flex align-items-center gap-1">
+                                        <i class="bi bi-cone-striped"></i>
+                                        <span>Debug</span>
+                                    </span>
+                                </button>
+                            </h3>
+                            <div id="recommendation-json-collapse" class="accordion-collapse collapse" data-bs-parent="#recommendation-json-accordion">
+                                <div class="accordion-body p-0">
+                                    <pre id="recommendation-result" class="mb-0 p-3 rounded-0 bg-dark text-light overflow-auto">No recommendation has been requested yet.</pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="segment-links-footer mt-4">
+                        <span class="fw-semibold text-uppercase d-inline-flex align-items-center gap-2">
+                            <i class="bi bi-filetype-ai text-primary"></i>
+                            <span>AI notice:</span>
+                        </span>
+                        <span class="ms-2">AI can make mistakes. Always check the information.</span>
+                    </div>
+                </div>
+            </section>
         </div>
     </section>
 </main>
@@ -85,6 +139,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="/assets/segment-maps.js"></script>
 <script src="/assets/itinerary.js"></script>
+<script src="/assets/recommendations.js"></script>
 <script src="/assets/app.js"></script>
 </body>
 </html>

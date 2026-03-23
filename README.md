@@ -10,6 +10,8 @@ Extracción de campos relevantes de reservas de viajes
 (Spring Boot)
 - `client`: frontend web estático (Thymeleaf)
 - `enricher`: repositorios de CSV en memoria para obtener más información a partir de un código de aeropuerto o de aerolínea
+- `recommender`: recomendador de POIs para las ciudades destino del itinerario, usando un LLM local (Spring AI + Ollama + qwen2.5:1.5b)
+Por el momento solo recomienda nombres de POIs. Se intentó pedir además las coordenadas pero alucina.
 - `api`: entidades del modelo compartidas por los módulos
 - `common`: utilidades comunes como la lectura de un csv usada tanto para la creación de reglas NLP (`core`) y para los repositorios de CSV (`enricher`)
 
@@ -35,6 +37,23 @@ Extracción de campos relevantes de reservas de viajes
     - [X] SUTime
     - [X] Tokens Regex NER
     - [X] Tokens Regex
+
+## Dependencias Server
+
+- #### Spring Boot
+  - https://spring.io/projects/spring-boot
+
+## Dependencias Recommender
+
+- #### Spring AI
+  - https://spring.io/projects/spring-ai
+  - Se usa la versión 2.0.0-M3 (PRE) para lograr compatibilidad con Spring Boot 4
+
+- #### Ollama
+  - https://ollama.ai/
+
+- #### qwen2.5:1.5b
+  - https://github.com/QwenLM/Qwen2.5
 
 ### Ejecución Core
 
@@ -69,6 +88,10 @@ Para detener la webapp:
 docker compose down
 ```
 
+Para obtener recomendaciones más rápido se recomienda la ejecución local de Ollama y qwen2.5:1.5b.
+Si no cuenta con Ollama local se creará el contenedor de Docker necesario (pero usará sólo CPU y no GPU).
+No es necesario descargar manualmente el modelo, la primera ejecución de docker-compose lo hará.
+
 ### Opción 2: Spring Boot
 
 Para hacer deploy la webapp es necesario ejecutar el módulo `server`:
@@ -93,3 +116,37 @@ curl -X POST http://localhost:8080/api/extractions/eml \
 ## Notas
 
 - Se realiza un "warmup" del pipeline NLP al inciar `server` para evitar que el primer procesamiento del usuario implique la inicialización del pipeline de Stanford NLP.
+
+## Test JUnit de recomendaciones con Ollama local
+
+Para ejecutar el test `TripRecommendationServiceIntegrationTest` directamente desde IntelliJ es necesario tener Ollama corriendo en la máquina local, escuchando en `http://localhost:11434`.
+
+Instalación y preparación en macOS:
+
+```bash
+brew install ollama
+ollama serve
+```
+
+En otra terminal:
+
+```bash
+ollama pull qwen2.5:1.5b
+```
+
+Ahora al listar los modelos debe obtener una salida como la siguiente:
+
+```bash
+ollama list
+```
+
+```terminaloutput
+NAME            ID              SIZE      MODIFIED     
+qwen2.5:1.5b    65ec06548149    986 MB    1 second ago
+```
+
+La configuración del test requiere definir esta variable de entorno en la Run Configuration de IntelliJ:
+
+```bash
+RUN_OLLAMA_TESTS=true
+```

@@ -71,6 +71,7 @@ public class TripEnrichmentService {
         return new AirportDetails(
                 airport.iataCode(),
                 airport.name(),
+                airport.city(),
                 airport.countryCode(),
                 airport.countryName(),
                 airport.latitude(),

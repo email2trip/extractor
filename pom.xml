@@ -23,6 +23,7 @@
         <module>core</module>
         <module>api</module>
         <module>enricher</module>
+        <module>recommender</module>
         <module>client</module>
         <module>server</module>
     </modules>
@@ -40,12 +41,20 @@
         <jsoup.version>1.22.1</jsoup.version>
         <stanford-corenlp.version>4.5.10</stanford-corenlp.version>
         <jackson.version>3.1.0</jackson.version>
+        <spring-ai.version>2.0.0-M3</spring-ai.version>
 
         <maven.enforcer.version>3.6.2</maven.enforcer.version>
     </properties>
 
     <dependencyManagement>
         <dependencies>
+            <dependency>
+                <groupId>org.springframework.ai</groupId>
+                <artifactId>spring-ai-bom</artifactId>
+                <version>${spring-ai.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
             <dependency>
                 <groupId>javax.xml.bind</groupId>
                 <artifactId>jaxb-api</artifactId>

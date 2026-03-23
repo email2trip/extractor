@@ -46,6 +46,7 @@ class TripEnrichmentServiceTest {
 
         EnrichedFlightSegment firstSegment = enrichment.segments().getFirst();
         assertEquals("Quebec Jean Lesage International Airport", firstSegment.departureAirport().name());
+        assertEquals("Quebec", firstSegment.departureAirport().city());
         assertEquals("Canada", firstSegment.departureAirport().countryName());
         assertEquals("Air Canada", firstSegment.airline().name());
         assertEquals("AC", firstSegment.airline().code());
@@ -54,6 +55,7 @@ class TripEnrichmentServiceTest {
 
         EnrichedFlightSegment secondSegment = enrichment.segments().getLast();
         assertEquals("Chicago O'Hare International Airport", secondSegment.arrivalAirport().name());
+        assertEquals("Chicago", secondSegment.arrivalAirport().city());
         assertEquals("United States", secondSegment.arrivalAirport().countryName());
         assertEquals("Air Canada", secondSegment.airline().name());
         assertEquals("AC", secondSegment.airline().code());

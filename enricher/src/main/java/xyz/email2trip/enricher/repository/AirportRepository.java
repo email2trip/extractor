@@ -44,6 +44,7 @@ public class AirportRepository extends AbstractCsvLookupRepository<AirportLookup
                 AirportLookupRecord candidate = new AirportLookupRecord(
                         iataCode,
                         cleanValue(valueAt(columns, indexesByHeader, "name")),
+                        cleanValue(valueAt(columns, indexesByHeader, "municipality")),
                         normalizeCode(valueAt(columns, indexesByHeader, "iso_country")),
                         countryName(normalizeCode(valueAt(columns, indexesByHeader, "iso_country"))),
                         parseCoordinate(valueAt(columns, indexesByHeader, "latitude_deg")),

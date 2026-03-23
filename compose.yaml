@@ -1,11 +1,43 @@
 services:
+  ollama:
+    image: ollama/ollama:latest
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    ports:
+      - "${OLLAMA_PORT}:${OLLAMA_PORT}"
+    volumes:
+      - ollama:/root/.ollama
+  ollama-pull:
+    image: ollama/ollama:latest
+    depends_on:
+      ollama:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c", "ollama pull ${OLLAMA_MODEL}"]
+    environment:
+      OLLAMA_HOST: ${OLLAMA_HOST}
+    restart: "no"
+    volumes:
+      - ollama:/root/.ollama
   webapp:
     image: extractor-webapp:latest
     build:
       context: .
+    depends_on:
+      ollama-pull:
+        condition: service_completed_successfully
     environment:
       APP_PORT: ${APP_PORT}
+      SPRING_AI_OLLAMA_BASE_URL: ${SPRING_AI_OLLAMA_BASE_URL}
+      SPRING_AI_OLLAMA_CHAT_OPTIONS_MODEL: ${SPRING_AI_OLLAMA_CHAT_OPTIONS_MODEL}
+      SPRING_AI_OLLAMA_CHAT_OPTIONS_FORMAT: ${SPRING_AI_OLLAMA_CHAT_OPTIONS_FORMAT}
+      SPRING_AI_OLLAMA_CHAT_OPTIONS_TEMPERATURE: ${SPRING_AI_OLLAMA_CHAT_OPTIONS_TEMPERATURE}
     ports:
       - "${APP_PORT}:${APP_PORT}"
     volumes:
       - ./logs:/app/logs
+
+volumes:
+  ollama:

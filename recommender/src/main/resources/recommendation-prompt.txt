@@ -1,0 +1,19 @@
+Build a sightseeing itinerary for {{city}}, {{country}} for {{days}} days.
+
+Requirements:
+- Return exactly {{days}} days in the itinerary.
+- Each day must include:
+  - day: the day number starting at 1
+  - title: a short title
+  - summary: a one-sentence summary
+  - places: 3 to 5 places to visit for that day
+- Each place must include:
+  - name
+  - description: one concise sentence
+- Avoid temporary events or unstable recommendations.
+- The city field must be "{{city}}".
+- The country field must be "{{country}}".
+- The days field must be {{days}}.
+- Every single day must have at least 3 places and at most 5 places.
+
+{{format}}

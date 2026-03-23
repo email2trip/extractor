@@ -22,6 +22,7 @@ class AirportRepositoryTest {
         AirportLookupRecord airport = repository.findByIataCode("YUL").orElseThrow();
         assertEquals("YUL", airport.iataCode());
         assertEquals("Montreal / Pierre Elliott Trudeau International Airport", airport.name());
+        assertEquals("Montréal", airport.city());
         assertEquals("CA", airport.countryCode());
         assertEquals("Canada", airport.countryName());
         assertNotNull(airport.latitude());
