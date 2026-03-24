@@ -2,6 +2,7 @@ package xyz.email2trip.api;
 
 public record RecommendationPlace(
         String name,
-        String description
+        String description,
+        String category
 ) {
 }

@@ -7,7 +7,7 @@ Extracción de campos relevantes de reservas de viajes
 - `core`: pipeline de extracción que recibe un .EML y retorna los campos relevantes
 (Stanford NLP)
 - `server`: aplicación web que permite arrastrar un .EML, dispara el pipeline de core y permite ver los resultados
-(Spring Boot)
+(Spring Boot + Spring Security)
 - `client`: frontend web estático (Thymeleaf)
 - `enricher`: repositorios de CSV en memoria para obtener más información a partir de un código de aeropuerto o de aerolínea
 - `recommender`: recomendador de POIs para las ciudades destino del itinerario, usando un LLM local (Spring AI + Ollama + qwen2.5:1.5b)
@@ -42,6 +42,18 @@ Por el momento solo recomienda nombres de POIs. Se intentó pedir además las co
 
 - #### Spring Boot
   - https://spring.io/projects/spring-boot
+
+- #### Spring Security
+  - https://spring.io/projects/spring-security
+
+- #### Spring Data JPA
+  - https://spring.io/projects/spring-data-jpa
+
+- #### PostgreSQL
+  - https://www.postgresql.org/
+
+- #### Flyway
+  - https://flywaydb.org/
 
 ## Dependencias Recommender
 

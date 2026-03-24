@@ -3,6 +3,41 @@ const recommendationState = {
   selectedKey: null
 };
 
+const preferredInterests = new Set(
+  (document.getElementById("recommendation-content")?.dataset.preferredInterests || "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean)
+);
+
+const interestPresentation = {
+  CULTURE_HISTORIC: {
+    label: "Culture & Historic",
+    emoji: "🏛️",
+    style: "background-color:#e7f1ff;color:#0d6efd;border:1px solid #b6d4fe;"
+  },
+  NATURE: {
+    label: "Nature",
+    emoji: "🌿",
+    style: "background-color:#d1e7dd;color:#146c43;border:1px solid #a3cfbb;"
+  },
+  SHOPPING: {
+    label: "Shopping",
+    emoji: "🛍️",
+    style: "background-color:#fff3cd;color:#997404;border:1px solid #ffe69c;"
+  },
+  NIGHTLIFE: {
+    label: "Nightlife",
+    emoji: "🌙",
+    style: "background-color:#f1e5ff;color:#6f42c1;border:1px solid #d4b8ff;"
+  },
+  RELIGIOUS: {
+    label: "Religious",
+    emoji: "⛪",
+    style: "background-color:#efe3d3;color:#7a4b1f;border:1px solid #dcc3a5;"
+  }
+};
+
 function recommendationKey(city, country, days) {
   return `${city}|${country}|${days}`;
 }
@@ -27,6 +62,10 @@ function recommendationTabsMarkup(itinerary, selectedDayIndex) {
 function recommendationDayMarkup(day, dayIndex, activeIndex) {
   const places = Array.isArray(day.places) ? day.places : [];
   const place = places[activeIndex] || null;
+  const interest = place?.category && place.category !== "NONE"
+    ? interestPresentation[place.category]
+    : null;
+  const isPreferred = interest && preferredInterests.has(place.category);
 
   return `
     <article class="card border trip-shell">
@@ -63,6 +102,15 @@ function recommendationDayMarkup(day, dayIndex, activeIndex) {
                   <span class="recommendation-place-index">${activeIndex + 1}</span>
                   <div class="fs-5 fw-semibold">${escapeHtml(place?.name || "-")}</div>
                 </div>
+                ${interest && isPreferred ? `
+                  <div class="mb-2">
+                    <span class="badge d-inline-flex align-items-center gap-2" style="${interest.style}">
+                      <span>⭐</span>
+                      <span>${escapeHtml(interest.emoji)}</span>
+                      <span>${escapeHtml(interest.label)}</span>
+                    </span>
+                  </div>
+                ` : ""}
                 <div class="small text-secondary">${escapeHtml(place?.description || "No description available.")}</div>
               </div>
             </div>

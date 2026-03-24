@@ -4,6 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.converter.BeanOutputConverter;
+import xyz.email2trip.api.Interest;
 import xyz.email2trip.api.RecommendationDay;
 import xyz.email2trip.api.RecommendationPlace;
 import xyz.email2trip.api.TripRecommendationRequest;
@@ -12,7 +13,10 @@ import xyz.email2trip.api.TripRecommendationResponse;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 public class TripRecommendationService {
 
@@ -40,7 +44,7 @@ public class TripRecommendationService {
         IllegalStateException lastValidationError = null;
 
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-            String response = recommendRawJson(request, attempt);
+            String response = recommendRawJson(request, attempt, lastValidationError);
             TripRecommendationResponse recommendation = normalize(outputConverter.convert(response), request);
             try {
                 validateRecommendation(recommendation, request);
@@ -59,11 +63,11 @@ public class TripRecommendationService {
 
     public String recommendRawJson(TripRecommendationRequest request) {
         validate(request);
-        return recommendRawJson(request, 1);
+        return recommendRawJson(request, 1, null);
     }
 
-    private String recommendRawJson(TripRecommendationRequest request, int attempt) {
-        String userPrompt = buildPrompt(request);
+    private String recommendRawJson(TripRecommendationRequest request, int attempt, IllegalStateException lastValidationError) {
+        String userPrompt = buildPrompt(request, lastValidationError);
         LOGGER.info("""
                 === RECOMMENDATION SYSTEM PROMPT START ===
                 {}
@@ -106,12 +110,43 @@ public class TripRecommendationService {
         }
     }
 
-    private String buildPrompt(TripRecommendationRequest request) {
+    private String buildPrompt(TripRecommendationRequest request, IllegalStateException lastValidationError) {
+        String validationFeedback = "";
+        if (lastValidationError != null) {
+            validationFeedback = """
+
+                    Correction:
+                    - The previous answer was invalid: %s
+                    - Regenerate the full itinerary.
+                    - Every day must contain exactly 3 places.
+                    - Do not return only 1 or 2 places for any day.
+                    """.formatted(lastValidationError.getMessage());
+        }
+
         return promptTemplate
                 .replace("{{city}}", request.city())
                 .replace("{{country}}", request.country())
                 .replace("{{days}}", String.valueOf(request.days()))
+                .replace("{{interests}}", formatInterestLabels(request.interests()))
+                .replace("{{allowedCategories}}", formatAllowedCategories())
+                .replace("{{validationFeedback}}", validationFeedback)
                 .replace("{{format}}", outputConverter.getFormat());
+    }
+
+    private String formatInterestLabels(List<Interest> interests) {
+        if (interests == null || interests.isEmpty()) {
+            return "No explicit user interests provided.";
+        }
+
+        return interests.stream()
+                .map(Interest::label)
+                .collect(Collectors.joining(", "));
+    }
+
+    private String formatAllowedCategories() {
+        return java.util.Arrays.stream(Interest.values())
+                .map(Enum::name)
+                .collect(Collectors.joining(", ")) + ", NONE";
     }
 
     private TripRecommendationResponse normalize(
@@ -134,6 +169,8 @@ public class TripRecommendationService {
             throw new IllegalStateException("The model returned an itinerary with an unexpected number of days.");
         }
 
+        Set<String> allowedCategories = allowedCategories();
+
         for (RecommendationDay day : recommendation.itinerary()) {
             List<RecommendationPlace> places = day.places();
             if (places == null || places.isEmpty()) {
@@ -149,8 +186,24 @@ public class TripRecommendationService {
                 if (place.description() == null || place.description().isBlank()) {
                     throw new IllegalStateException("The model returned a place without a description.");
                 }
+                String category = place.category();
+                if (category == null || category.isBlank()) {
+                    throw new IllegalStateException("The model returned a place without a category.");
+                }
+                if (!allowedCategories.contains(category)) {
+                    throw new IllegalStateException("The model returned a place with an unexpected category.");
+                }
             }
         }
+    }
+
+    private Set<String> allowedCategories() {
+        Set<String> allowed = new LinkedHashSet<>();
+        java.util.Arrays.stream(Interest.values())
+                .map(Enum::name)
+                .forEach(allowed::add);
+        allowed.add("NONE");
+        return allowed;
     }
 
     private String loadPromptTemplate() {

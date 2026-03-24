@@ -42,6 +42,7 @@
         <stanford-corenlp.version>4.5.10</stanford-corenlp.version>
         <jackson.version>3.1.0</jackson.version>
         <spring-ai.version>2.0.0-M3</spring-ai.version>
+        <antlr4.version>4.13.2</antlr4.version>
 
         <maven.enforcer.version>3.6.2</maven.enforcer.version>
     </properties>
@@ -101,6 +102,12 @@
                 <groupId>org.glassfish.jaxb</groupId>
                 <artifactId>jaxb-runtime</artifactId>
                 <version>${jaxb-runtime.version}</version>
+            </dependency>
+            <!-- Por conflicto spring boot data vs spring ai -->
+            <dependency>
+                <groupId>org.antlr</groupId>
+                <artifactId>antlr4-runtime</artifactId>
+                <version>${antlr4.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

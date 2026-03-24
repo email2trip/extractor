@@ -21,8 +21,39 @@ const recommendationDaysInput = document.getElementById("recommendation-days");
 const recommendationButtons = document.getElementById("recommendation-buttons");
 const recommendationContent = document.getElementById("recommendation-content");
 const recommendationResultBox = document.getElementById("recommendation-result");
+const logoutButton = document.getElementById("logout-button");
 const EXTRACTION_ENDPOINT = "/api/extractions/eml";
 const RECOMMENDATION_ENDPOINT = "/api/recommendations";
+const LOGOUT_ENDPOINT = "/logout";
+
+const csrfState = {
+  headerName: document.querySelector('meta[name="_csrf_header"]')?.content || "X-XSRF-TOKEN",
+  token: null
+};
+
+function readCookie(name) {
+  const cookies = document.cookie ? document.cookie.split("; ") : [];
+  const cookie = cookies.find((item) => item.startsWith(`${name}=`));
+  return cookie ? decodeURIComponent(cookie.substring(name.length + 1)) : null;
+}
+
+async function parsePayload(response) {
+  const contentType = response.headers.get("content-type") || "";
+  if (contentType.includes("application/json") || contentType.includes("application/problem+json")) {
+    return response.json();
+  }
+
+  const text = await response.text();
+  return text ? { message: text } : {};
+}
+
+function ensureCsrfToken() {
+  csrfState.token = readCookie("XSRF-TOKEN");
+  if (!csrfState.token) {
+    throw new Error("Unable to initialize security token.");
+  }
+  return csrfState.token;
+}
 
 function setStatus(message) {
   statusLabel.textContent = message;
@@ -43,8 +74,11 @@ function setLoading(isLoading) {
 }
 
 async function handleResponse(response) {
-  const payload = await response.json();
-  if (!response.ok) {
+  const payload = await parsePayload(response);
+if (!response.ok) {
+    if (response.status === 401) {
+      window.location.assign("/login");
+    }
     throw new Error(payload.detail || payload.message || "Extraction failed.");
   }
   return payload;
@@ -89,10 +123,12 @@ async function fetchRecommendation(city, country, days, forceRefresh = false) {
   if (!forceRefresh && cached?.payload) {
     return cached.payload;
   }
+  const csrfToken = ensureCsrfToken();
   const response = await fetch(RECOMMENDATION_ENDPOINT, {
     method: "POST",
     headers: {
-      "Content-Type": "application/json"
+      "Content-Type": "application/json",
+      [csrfState.headerName]: csrfToken
     },
     body: JSON.stringify({
       city,
@@ -222,8 +258,12 @@ fileForm.addEventListener("submit", async (event) => {
   setStatus("Processing file...");
   setLoading(true);
   try {
+    const csrfToken = ensureCsrfToken();
     const response = await fetch(EXTRACTION_ENDPOINT, {
       method: "POST",
+      headers: {
+        [csrfState.headerName]: csrfToken
+      },
       body: formData
     });
     const payload = await handleResponse(response);
@@ -248,3 +288,31 @@ fileForm.addEventListener("submit", async (event) => {
     setLoading(false);
   }
 });
+
+if (logoutButton) {
+  logoutButton.addEventListener("click", async () => {
+    logoutButton.disabled = true;
+    try {
+      const csrfToken = ensureCsrfToken();
+      const response = await fetch(LOGOUT_ENDPOINT, {
+        method: "POST",
+        headers: {
+          [csrfState.headerName]: csrfToken
+        }
+      });
+      if (!response.ok) {
+        throw new Error("Logout failed.");
+      }
+      window.location.assign("/");
+    } catch (error) {
+      logoutButton.disabled = false;
+      setStatus(error.message || "Logout failed");
+    }
+  });
+}
+
+try {
+  ensureCsrfToken();
+} catch (error) {
+  setStatus(error.message || "Security token unavailable");
+}
