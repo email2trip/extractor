@@ -22,6 +22,7 @@ public class ProfileController {
     @PostMapping("/profile/interests")
     public String updateInterests(
             @RequestParam(name = "interests", required = false) List<Interest> interests,
+            @RequestParam(name = "returnTo", defaultValue = "/trips") String returnTo,
             Principal principal,
             RedirectAttributes redirectAttributes
     ) {
@@ -32,7 +33,8 @@ public class ProfileController {
             redirectAttributes.addFlashAttribute("profileError", exception.getMessage());
         }
 
-        return "redirect:/app";
+        String redirectTarget = returnTo.startsWith("/trips") ? returnTo : "/trips";
+        return "redirect:" + redirectTarget;
     }
 
 }

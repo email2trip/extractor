@@ -6,6 +6,21 @@
   border-radius: var(--trip-radius);
 }
 
+.trip-list-media {
+  width: 100%;
+  min-height: 11rem;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.trip-list-card-body {
+  min-height: 11rem;
+}
+
+.trip-list-content {
+  padding: 1.5rem;
+}
+
 .segment-map-card {
   position: relative;
   overflow: hidden;
@@ -176,11 +191,21 @@
 }
 
 @media (max-width: 576px) {
+  .trip-list-content {
+    padding: 1.25rem;
+  }
+
   .segment-map-card {
     min-height: 38rem;
   }
 
   .segment-overlay-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 768px) {
+  .trip-list-media {
+    width: 11rem;
   }
 }

@@ -1,218 +1,241 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('email2trip', true)}">
-    <title>email2trip</title>
+<head th:replace="~{fragments/layout :: head('email2trip | Trip', true)}">
+    <title>email2trip | Trip</title>
 </head>
 <body class="bg-body-tertiary">
-<main class="container py-5">
+<main id="trip-page" class="container py-5" th:attr="data-trip-id=${tripId}">
     <section class="row justify-content-center">
         <div class="col-12 col-xl-10">
             <div th:with="profileExpanded=${profileSaved != null || profileError != null}">
-            <div class="mb-4 d-flex flex-column flex-lg-row justify-content-between align-items-lg-start gap-3">
-                <div>
-                    <p class="text-uppercase text-primary small fw-semibold mb-3">Built for a Data Science capstone project</p>
-                    <h1 class="display-2 fw-bold lh-1 mb-3 d-flex align-items-center gap-3">
-                        <i class="bi bi-airplane-engines-fill text-primary"></i>
-                        <span>email2trip</span>
-                    </h1>
-                    <p class="lead text-secondary mb-0">Upload an <code>.eml</code> file to run the NLP Pipeline and build your itinerary</p>
-                </div>
-                <div class="d-flex align-items-center gap-2">
-                    <span class="text-secondary d-inline-flex align-items-center gap-2">
-                        <i class="bi bi-person-circle"></i>
-                        <span th:text="${userEmail}">user@example.com</span>
-                    </span>
-                    <button id="logout-button" type="button" class="btn btn-outline-secondary">
-                        <i class="bi bi-box-arrow-right me-2"></i>
-                        <span>Log out</span>
-                    </button>
-                </div>
-            </div>
-
-            <section class="card shadow-sm mb-4 trip-shell">
-                <div class="card-body p-4 p-lg-5">
-                    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-3">
-                        <div>
-                            <h2 class="h1 mb-2 d-flex align-items-center gap-2">
-                                <i class="bi bi-stars text-primary"></i>
-                                <span>Interests</span>
-                            </h2>
+                <div class="mb-4 d-flex flex-column flex-lg-row justify-content-between align-items-lg-start gap-3">
+                    <div>
+                        <p class="text-uppercase text-primary small fw-semibold mb-3">Built for a Data Science capstone project</p>
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <a href="/trips" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left me-2"></i>
+                                <span>My Trips</span>
+                            </a>
                         </div>
-                        <button
-                                class="btn btn-outline-secondary"
-                                type="button"
-                                data-bs-toggle="collapse"
-                                data-bs-target="#profile-collapse"
-                                th:attr="aria-expanded=${profileExpanded}, aria-controls='profile-collapse'">
-                            <i class="bi bi-chevron-down me-2"></i>
-                            <span>Edit</span>
-                        </button>
+                        <div class="text-uppercase text-primary small fw-semibold mb-2 d-inline-flex align-items-center gap-2">
+                            <span th:if="${!trip.destinationFlag().isEmpty()}" th:text="${trip.destinationFlag()}">🇳🇱</span>
+                            <span th:text="${trip.destinationLabel()}">Amsterdam · Netherlands</span>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+                            <h1 id="trip-name-heading" class="display-5 fw-bold lh-1 mb-0" th:text="${trip.name}">Trip to Toronto</h1>
+                            <button
+                                    type="button"
+                                    class="btn btn-outline-secondary"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#rename-trip-modal"
+                                    aria-label="Edit trip name">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <button
+                                    type="button"
+                                    class="btn btn-outline-danger"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#delete-trip-modal"
+                                    aria-label="Delete trip">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                        <p class="text-secondary mb-0" th:text="${trip.prettyDateRange()}">Wed, 3 Sep -> Wed, 3 Sep</p>
                     </div>
-
-                    <div class="d-flex flex-wrap gap-2 mb-3">
-                        <span th:if="${selectedInterests.isEmpty()}" class="badge text-bg-light border">No interests selected</span>
-                        <span
-                                th:each="option : ${interestOptions}"
-                                th:if="${selectedInterests.contains(option.interest())}"
-                                th:class="${option.badgeClasses()}"
-                                th:style="${option.interest().name() == 'NIGHTLIFE'} ? 'background-color:#f1e5ff;color:#6f42c1;border:1px solid #d4b8ff;' : (${option.interest().name() == 'RELIGIOUS'} ? 'background-color:#efe3d3;color:#7a4b1f;border:1px solid #dcc3a5;' : null)">
-                            <span class="fs-6" th:text="${option.emoji()}">🌿</span>
-                            <span th:text="${option.label()}">Nature</span>
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="text-secondary d-inline-flex align-items-center gap-2">
+                            <i class="bi bi-person-circle"></i>
+                            <span th:text="${userEmail}">user@example.com</span>
                         </span>
-                    </div>
-
-                    <div id="profile-collapse" class="collapse" th:classappend="${profileExpanded} ? ' show' : ''">
-                        <div th:if="${profileSaved != null}" class="alert alert-success mt-3" role="alert" th:text="${profileSaved}">Interests updated.</div>
-                        <div th:if="${profileError != null}" class="alert alert-danger mt-3" role="alert" th:text="${profileError}">Select up to 2 interests.</div>
-
-                        <form action="/profile/interests" method="post" class="row g-3 mt-1">
+                        <form action="/logout" method="post" class="m-0">
                             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                            <div th:each="option : ${interestOptions}" class="col-12 col-md-6 col-xl-4">
-                                <label
-                                        th:class="${option.cardClasses()}"
-                                        th:style="${option.interest().name() == 'NIGHTLIFE'} ? 'background-color:#f1e5ff;border-color:#d4b8ff;color:#6f42c1;' : (${option.interest().name() == 'RELIGIOUS'} ? 'background-color:#efe3d3;border-color:#dcc3a5;color:#7a4b1f;' : null)">
-                                    <input
-                                            class="form-check-input mt-1"
-                                            type="checkbox"
-                                            name="interests"
-                                            th:value="${option.interest().name()}"
-                                            th:checked="${selectedInterests.contains(option.interest())}">
-                                    <span class="fw-semibold d-inline-flex align-items-center gap-2">
-                                        <span class="fs-4 lh-1" th:text="${option.emoji()}">🌿</span>
-                                        <span th:text="${option.label()}">Nature</span>
-                                    </span>
-                                </label>
-                            </div>
-                            <div class="col-12 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
-                                <span class="text-secondary small">You can save up to 2 interests.</span>
-                                <button type="submit" class="btn btn-primary">
-                                    <i class="bi bi-floppy me-2"></i>
-                                    <span>Save</span>
-                                </button>
-                            </div>
+                            <button type="submit" class="btn btn-outline-secondary">
+                                <i class="bi bi-box-arrow-right me-2"></i>
+                                <span>Log out</span>
+                            </button>
                         </form>
                     </div>
                 </div>
-            </section>
 
-            <section class="card shadow-sm mb-4 trip-shell">
-                <div class="card-body p-4 p-lg-5">
-                    <form id="file-form" class="row g-3 align-items-end">
-                        <div class="col-12">
-                            <h2 class="h1 mb-3 d-flex align-items-center gap-2">
-                                <i class="bi bi-envelope-fill text-primary"></i>
-                                <span>Email</span>
+                <section class="card shadow-sm trip-shell">
+                    <div class="card-body p-4 p-lg-5">
+                        <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-3">
+                            <h2 class="h1 mb-0 d-flex align-items-center gap-2">
+                                <i class="bi bi-airplane-fill text-primary"></i>
+                                <span>Flights</span>
                             </h2>
+                            <span id="status" class="text-secondary">Loading trip...</span>
                         </div>
-                        <div class="col-12">
-                            <label for="mail-file" class="form-label fw-semibold">Email file</label>
-                            <input id="mail-file" name="file" type="file" accept=".eml,message/rfc822" class="form-control form-control-lg">
+                        <div id="itinerary-empty" class="alert alert-secondary mb-4" role="status">
+                            Loading trip data...
                         </div>
-                        <div class="col-12">
-                            <button id="extract-button" type="submit" class="btn btn-primary btn-lg px-4">
-                                <span id="extract-spinner" class="spinner-border spinner-border-sm me-2 d-none" aria-hidden="true"></span>
-                                <i class="bi bi-cloud-arrow-up me-2"></i>
-                                <span id="extract-button-label">Extract</span>
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </section>
-
-            <section class="card shadow-sm trip-shell">
-                <div class="card-body p-4 p-lg-5">
-                    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-3">
-                        <h2 class="h1 mb-0 d-flex align-items-center gap-2">
-                            <i class="bi bi-backpack-fill text-primary"></i>
-                            <span>Trip</span>
-                        </h2>
-                        <span id="status" class="text-secondary">Waiting for upload</span>
-                    </div>
-                    <div id="itinerary-empty" class="alert alert-secondary mb-4" role="status">
-                        No itinerary has been rendered yet.
-                    </div>
-                    <div id="itinerary" class="d-grid gap-3 mb-4"></div>
-                    <div id="itinerary-summary" class="row g-3 mb-4 d-none"></div>
-                    <div class="accordion" id="raw-json-accordion">
-                        <div class="accordion-item">
-                            <h3 class="accordion-header">
-                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#raw-json-collapse" aria-expanded="false" aria-controls="raw-json-collapse">
-                                    <span>Raw JSON</span>
-                                    <span class="badge text-bg-warning ms-2 d-inline-flex align-items-center gap-1">
-                                        <i class="bi bi-cone-striped"></i>
-                                        <span>Debug</span>
-                                    </span>
-                                </button>
-                            </h3>
-                            <div id="raw-json-collapse" class="accordion-collapse collapse" data-bs-parent="#raw-json-accordion">
-                                <div class="accordion-body p-0">
-                                    <pre id="result" class="mb-0 p-3 rounded-0 bg-dark text-light overflow-auto">No extraction has been run yet.</pre>
+                        <div id="itinerary" class="d-grid gap-3 mb-4"></div>
+                        <div id="itinerary-summary" class="row g-3 mb-4 d-none"></div>
+                        <div class="accordion" id="raw-json-accordion">
+                            <div class="accordion-item trip-shell overflow-hidden">
+                                <h3 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#raw-json-collapse" aria-expanded="false" aria-controls="raw-json-collapse">
+                                        <span>Raw JSON</span>
+                                        <span class="badge text-bg-warning ms-2 d-inline-flex align-items-center gap-1">
+                                            <i class="bi bi-cone-striped"></i>
+                                            <span>Debug</span>
+                                        </span>
+                                    </button>
+                                </h3>
+                                <div id="raw-json-collapse" class="accordion-collapse collapse" data-bs-parent="#raw-json-accordion">
+                                    <div class="accordion-body p-0">
+                                        <pre id="result" class="mb-0 p-3 rounded-0 bg-dark text-light overflow-auto">Trip not loaded yet.</pre>
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
-                </div>
-            </section>
+                </section>
 
-            <section class="card shadow-sm trip-shell mt-4">
-                <div class="card-body p-4 p-lg-5">
-                    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-3">
-                        <h2 class="h1 mb-0 d-flex align-items-center gap-2">
-                            <i class="bi bi-compass-fill text-primary"></i>
-                            <span>Recommendations</span>
-                        </h2>
-                        <span id="recommendation-status" class="text-secondary">Waiting for itinerary</span>
-                    </div>
-                    <div id="recommendation-empty" class="alert alert-secondary mb-4" role="status">
-                        No destination cities available yet.
-                    </div>
-                    <div class="row g-3 align-items-end mb-4">
-                        <div class="col-12 col-md-3 col-lg-2">
-                            <label for="recommendation-days" class="form-label fw-semibold">Days</label>
-                            <input id="recommendation-days" type="number" min="1" max="7" step="1" value="3" class="form-control">
+                <section class="card shadow-sm trip-shell mt-4">
+                    <div class="card-body p-4 p-lg-5">
+                        <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-3">
+                            <h2 class="h1 mb-0 d-flex align-items-center gap-2">
+                                <i class="bi bi-backpack-fill text-primary"></i>
+                                <span>Activities</span>
+                            </h2>
+                            <span id="recommendation-status" class="text-secondary">Waiting for trip</span>
                         </div>
-                        <div class="col-12 col-md-9 col-lg-10">
-                            <div id="recommendation-buttons" class="d-flex flex-wrap gap-2"></div>
-                        </div>
-                    </div>
-                    <div
-                            id="recommendation-content"
-                            class="d-grid gap-3 mb-4"
-                            th:attr="data-preferred-interests=${#strings.listJoin(selectedInterests.![name()], ',')}"></div>
-                    <div class="accordion" id="recommendation-json-accordion">
-                        <div class="accordion-item">
-                            <h3 class="accordion-header">
-                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#recommendation-json-collapse" aria-expanded="false" aria-controls="recommendation-json-collapse">
-                                    <span>Raw JSON</span>
-                                    <span class="badge text-bg-warning ms-2 d-inline-flex align-items-center gap-1">
-                                        <i class="bi bi-cone-striped"></i>
-                                        <span>Debug</span>
-                                    </span>
+                        <div class="row g-3 align-items-center mb-4">
+                            <div class="col-12 col-lg-8">
+                                <div class="d-flex flex-column flex-md-row align-items-md-center gap-3">
+                                    <div class="d-inline-flex align-items-center gap-3">
+                                        <span class="fw-semibold">Days</span>
+                                        <nav aria-label="Recommendation days">
+                                            <ul id="recommendation-days" class="pagination pagination-sm mb-0 flex-wrap">
+                                                <li class="page-item active"><button type="button" class="page-link" data-days="1">1</button></li>
+                                                <li class="page-item active"><button type="button" class="page-link" data-days="2">2</button></li>
+                                                <li class="page-item active"><button type="button" class="page-link" data-days="3">3</button></li>
+                                                <li class="page-item"><button type="button" class="page-link" data-days="4">4</button></li>
+                                                <li class="page-item"><button type="button" class="page-link" data-days="5">5</button></li>
+                                                <li class="page-item"><button type="button" class="page-link" data-days="6">6</button></li>
+                                                <li class="page-item"><button type="button" class="page-link" data-days="7">7</button></li>
+                                            </ul>
+                                        </nav>
+                                    </div>
+                                    <div class="d-inline-flex flex-column flex-md-row align-items-md-center gap-3">
+                                        <span class="fw-semibold">City</span>
+                                        <nav aria-label="Recommendation cities">
+                                            <ul id="recommendation-buttons" class="pagination pagination-sm mb-0 flex-wrap"></ul>
+                                        </nav>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12 col-lg-4 d-flex flex-column flex-sm-row gap-2">
+                                <button id="generate-recommendation-button" type="button" class="btn btn-primary flex-fill text-nowrap px-4" disabled>
+                                    <span id="generate-recommendation-spinner" class="spinner-border spinner-border-sm me-2 d-none" aria-hidden="true"></span>
+                                    <i class="bi bi-magic me-2"></i>
+                                    <span id="generate-recommendation-label">Generate</span>
                                 </button>
-                            </h3>
-                            <div id="recommendation-json-collapse" class="accordion-collapse collapse" data-bs-parent="#recommendation-json-accordion">
-                                <div class="accordion-body p-0">
-                                    <pre id="recommendation-result" class="mb-0 p-3 rounded-0 bg-dark text-light overflow-auto">No recommendation has been requested yet.</pre>
+                                <button id="save-recommendation-button" type="button" class="btn btn-outline-primary flex-fill text-nowrap px-4" disabled>
+                                    <span id="save-recommendation-spinner" class="spinner-border spinner-border-sm me-2 d-none" aria-hidden="true"></span>
+                                    <i class="bi bi-floppy me-2"></i>
+                                    <span id="save-recommendation-label">Save</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div id="recommendation-empty" class="alert alert-secondary mb-4" role="status">
+                            Choose a destination city to load a saved itinerary or generate a new one.
+                        </div>
+                        <div
+                                id="recommendation-content"
+                                class="d-grid gap-3 mb-4"
+                                th:attr="data-preferred-interests=${#strings.listJoin(selectedInterests.![name()], ',')}"></div>
+                        <div class="accordion" id="recommendation-json-accordion">
+                            <div class="accordion-item trip-shell overflow-hidden">
+                                <h3 class="accordion-header">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#recommendation-json-collapse" aria-expanded="false" aria-controls="recommendation-json-collapse">
+                                        <span>Raw JSON</span>
+                                        <span class="badge text-bg-warning ms-2 d-inline-flex align-items-center gap-1">
+                                            <i class="bi bi-cone-striped"></i>
+                                            <span>Debug</span>
+                                        </span>
+                                    </button>
+                                </h3>
+                                <div id="recommendation-json-collapse" class="accordion-collapse collapse" data-bs-parent="#recommendation-json-accordion">
+                                    <div class="accordion-body p-0">
+                                        <pre id="recommendation-result" class="mb-0 p-3 rounded-0 bg-dark text-light overflow-auto">No recommendation has been loaded yet.</pre>
+                                    </div>
                                 </div>
                             </div>
                         </div>
+                        <div class="segment-links-footer mt-4">
+                            <span class="fw-semibold text-uppercase d-inline-flex align-items-center gap-2">
+                                <i class="bi bi-filetype-ai text-primary"></i>
+                                <span>AI notice:</span>
+                            </span>
+                            <span class="ms-2">AI can make mistakes. Always check the information.</span>
+                        </div>
                     </div>
-                    <div class="segment-links-footer mt-4">
-                        <span class="fw-semibold text-uppercase d-inline-flex align-items-center gap-2">
-                            <i class="bi bi-filetype-ai text-primary"></i>
-                            <span>AI notice:</span>
-                        </span>
-                        <span class="ms-2">AI can make mistakes. Always check the information.</span>
-                    </div>
-                </div>
-            </section>
+                </section>
             </div>
         </div>
     </section>
 </main>
 
+<div class="modal fade" id="rename-trip-modal" tabindex="-1" aria-labelledby="rename-trip-modal-label" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="rename-trip-modal-label">Edit trip name</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="rename-trip-form">
+                <div class="modal-body">
+                    <div id="rename-trip-alert" class="alert alert-danger d-none" role="alert"></div>
+                    <label for="rename-trip-input" class="form-label fw-semibold">Trip name</label>
+                    <input
+                            id="rename-trip-input"
+                            type="text"
+                            class="form-control"
+                            th:value="${trip.name}"
+                            maxlength="255"
+                            required>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button id="rename-trip-submit" type="submit" class="btn btn-primary">
+                        <span id="rename-trip-spinner" class="spinner-border spinner-border-sm me-2 d-none" aria-hidden="true"></span>
+                        <i class="bi bi-floppy me-2"></i>
+                        <span id="rename-trip-label">Save</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="delete-trip-modal" tabindex="-1" aria-labelledby="delete-trip-modal-label" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="delete-trip-modal-label">Delete trip</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="delete-trip-alert" class="alert alert-danger d-none" role="alert"></div>
+                <p class="mb-0">This will permanently remove this trip and all its saved itineraries.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button id="delete-trip-submit" type="button" class="btn btn-danger">
+                    <span id="delete-trip-spinner" class="spinner-border spinner-border-sm me-2 d-none" aria-hidden="true"></span>
+                    <i class="bi bi-trash me-2"></i>
+                    <span id="delete-trip-label">Delete</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="/assets/http.js"></script>
 <script src="/assets/segment-maps.js"></script>
 <script src="/assets/itinerary.js"></script>
 <script src="/assets/recommendations.js"></script>

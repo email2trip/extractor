@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('email2trip | My Trips', false)}">
+    <title>email2trip | My Trips</title>
+</head>
+<body class="bg-body-tertiary">
+<main class="container py-5">
+    <section class="row justify-content-center">
+        <div class="col-12 col-xl-10">
+            <div class="mb-4 d-flex flex-column flex-lg-row justify-content-between align-items-lg-start gap-3">
+                <div>
+                    <p class="text-uppercase text-primary small fw-semibold mb-3">Built for a Data Science capstone project</p>
+                    <h1 class="display-5 fw-bold lh-1 mb-3 d-flex align-items-center gap-3">
+                        <i class="bi bi-airplane-engines-fill text-primary"></i>
+                        <span>email2trip</span>
+                    </h1>
+                    <p class="lead text-secondary mb-0">from inbox to itinerary</p>
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="text-secondary d-inline-flex align-items-center gap-2">
+                        <i class="bi bi-person-circle"></i>
+                        <span th:text="${userEmail}">user@example.com</span>
+                    </span>
+                    <form action="/logout" method="post" class="m-0">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <button type="submit" class="btn btn-outline-secondary">
+                            <i class="bi bi-box-arrow-right me-2"></i>
+                            <span>Log out</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="d-grid gap-3">
+                <section class="card shadow-sm trip-shell" th:with="profileExpanded=${profileSaved != null || profileError != null}">
+                    <div class="card-body p-4 p-lg-5">
+                        <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-3">
+                            <div>
+                                <h2 class="h1 mb-2 d-flex align-items-center gap-2">
+                                    <i class="bi bi-stars text-primary"></i>
+                                    <span>My Interests</span>
+                                </h2>
+                            </div>
+                            <button
+                                    class="btn btn-outline-secondary"
+                                    type="button"
+                                    data-bs-toggle="collapse"
+                                    data-bs-target="#profile-collapse"
+                                    th:attr="aria-expanded=${profileExpanded}, aria-controls='profile-collapse'">
+                                <i class="bi bi-chevron-down me-2"></i>
+                                <span>Edit</span>
+                            </button>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            <span th:if="${selectedInterests.isEmpty()}" class="badge text-bg-light border">No interests selected</span>
+                            <span
+                                    th:each="option : ${interestOptions}"
+                                    th:if="${selectedInterests.contains(option.interest())}"
+                                    th:class="${option.badgeClasses()}"
+                                    th:style="${option.interest().name() == 'NIGHTLIFE'} ? 'background-color:#f1e5ff;color:#6f42c1;border:1px solid #d4b8ff;' : (${option.interest().name() == 'RELIGIOUS'} ? 'background-color:#efe3d3;color:#7a4b1f;border:1px solid #dcc3a5;' : null)">
+                                <span class="fs-6" th:text="${option.emoji()}">🌿</span>
+                                <span th:text="${option.label()}">Nature</span>
+                            </span>
+                        </div>
+
+                        <div id="profile-collapse" class="collapse" th:classappend="${profileExpanded} ? ' show' : ''">
+                            <div th:if="${profileSaved != null}" class="alert alert-success mt-3" role="alert" th:text="${profileSaved}">Interests updated.</div>
+                            <div th:if="${profileError != null}" class="alert alert-danger mt-3" role="alert" th:text="${profileError}">Select up to 2 interests.</div>
+
+                            <form action="/profile/interests" method="post" class="row g-3 mt-1">
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                <input type="hidden" name="returnTo" value="/trips">
+                                <div th:each="option : ${interestOptions}" class="col-12 col-md-6 col-xl-4">
+                                    <label
+                                            th:class="${option.cardClasses()}"
+                                            th:style="${option.interest().name() == 'NIGHTLIFE'} ? 'background-color:#f1e5ff;border-color:#d4b8ff;color:#6f42c1;' : (${option.interest().name() == 'RELIGIOUS'} ? 'background-color:#efe3d3;border-color:#dcc3a5;color:#7a4b1f;' : null)">
+                                        <input
+                                                class="form-check-input mt-1"
+                                                type="checkbox"
+                                                name="interests"
+                                                th:value="${option.interest().name()}"
+                                                th:checked="${selectedInterests.contains(option.interest())}">
+                                        <span class="fw-semibold d-inline-flex align-items-center gap-2">
+                                            <span class="fs-4 lh-1" th:text="${option.emoji()}">🌿</span>
+                                            <span th:text="${option.label()}">Nature</span>
+                                        </span>
+                                    </label>
+                                </div>
+                                <div class="col-12 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
+                                    <span class="text-secondary small">You can save up to 2 interests.</span>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="bi bi-floppy me-2"></i>
+                                        <span>Save</span>
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card shadow-sm trip-shell">
+                    <div class="card-body p-4 p-lg-5">
+                        <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+                            <div>
+                                <h2 class="h1 mb-0 d-flex align-items-center gap-2">
+                                    <i class="bi bi-backpack-fill text-primary"></i>
+                                    <span>My Trips</span>
+                                </h2>
+                            </div>
+                            <a href="/trips/new" class="btn btn-primary">
+                                <i class="bi bi-plus-circle me-2"></i>
+                                <span>New Trip</span>
+                            </a>
+                        </div>
+
+                        <div th:if="${trips.isEmpty()}" class="alert alert-secondary mb-0" role="status">No trips yet</div>
+
+                        <div th:if="${!trips.isEmpty()}" id="trip-year-filters" class="d-flex flex-wrap gap-2 mb-4"></div>
+
+                        <div th:if="${!trips.isEmpty()}" id="trip-list" class="d-grid gap-3">
+                            <a
+                                    th:each="trip : ${trips}"
+                                    th:href="@{/trips/{tripId}(tripId=${trip.id()})}"
+                                    th:attr="data-start-year=${trip.startDate() != null && trip.startDate().length() >= 4 ? #strings.substring(trip.startDate(), 0, 4) : ''},data-city=${trip.finalDestinationCity()},data-country=${trip.finalDestinationCountry()}"
+                                    class="card shadow-sm trip-shell overflow-hidden text-decoration-none text-reset">
+                                <div class="trip-list-card-body d-flex flex-column flex-md-row align-items-stretch">
+                                    <div class="trip-list-media">
+                                        <img
+                                                src=""
+                                                th:alt="${trip.destinationLabel()}"
+                                                class="trip-list-image w-100 h-100 object-fit-cover d-none">
+                                        <div
+                                                class="trip-list-placeholder w-100 h-100 d-flex flex-column align-items-center justify-content-center text-center bg-body-tertiary text-secondary p-3">
+                                            <div class="fs-1 lh-1 mb-2" th:text="${!trip.destinationFlag().isEmpty() ? trip.destinationFlag() : '✈️'}">🇳🇱</div>
+                                            <div class="small fw-semibold" th:text="${trip.finalDestinationCity()}">Amsterdam</div>
+                                        </div>
+                                    </div>
+                                    <div class="trip-list-content flex-grow-1">
+                                        <div class="text-uppercase text-primary small fw-semibold mb-2 d-inline-flex align-items-center gap-2">
+                                            <span th:if="${!trip.destinationFlag().isEmpty()}" th:text="${trip.destinationFlag()}">🇳🇱</span>
+                                            <span th:text="${trip.destinationLabel()}">Amsterdam · Netherlands</span>
+                                        </div>
+                                        <h3 class="h3 mb-2" th:text="${trip.name()}">Trip to Toronto</h3>
+                                        <p class="mb-3 text-secondary" th:text="${trip.prettyDateRange()}">Wed, 3 Sep -> Wed, 3 Sep</p>
+                                        <div class="d-flex flex-wrap gap-2">
+                                            <span class="badge text-bg-light border d-inline-flex align-items-center gap-2">
+                                                <i class="bi bi-signpost-2"></i>
+                                                <span th:text="${trip.segmentCount() + ' segments'}">2 segments</span>
+                                            </span>
+                                            <span class="badge text-bg-light border d-inline-flex align-items-center gap-2">
+                                                <i class="bi bi-compass"></i>
+                                                <span th:text="${trip.savedRecommendationCount() + ' itineraries'}">1 itineraries</span>
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+<script src="/assets/trips.js"></script>
+</body>
+</html>

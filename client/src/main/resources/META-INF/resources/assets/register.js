@@ -8,16 +8,7 @@ const registerPasswordInput = document.getElementById("register-password");
 
 const REGISTER_ENDPOINT = "/api/auth/register";
 
-const csrfState = {
-  headerName: document.querySelector('meta[name="_csrf_header"]')?.content || "X-XSRF-TOKEN",
-  token: null
-};
-
-function readCookie(name) {
-  const cookies = document.cookie ? document.cookie.split("; ") : [];
-  const cookie = cookies.find((item) => item.startsWith(`${name}=`));
-  return cookie ? decodeURIComponent(cookie.substring(name.length + 1)) : null;
-}
+const { csrfState, ensureCsrfToken, parsePayload } = window.httpUi;
 
 function setRegisterLoading(isLoading) {
   registerButton.disabled = isLoading;
@@ -33,24 +24,6 @@ function setRegisterAlert(message) {
   }
   registerAlert.textContent = message;
   registerAlert.classList.remove("d-none");
-}
-
-async function parsePayload(response) {
-  const contentType = response.headers.get("content-type") || "";
-  if (contentType.includes("application/json") || contentType.includes("application/problem+json")) {
-    return response.json();
-  }
-
-  const text = await response.text();
-  return text ? { message: text } : {};
-}
-
-function ensureCsrfToken() {
-  csrfState.token = readCookie("XSRF-TOKEN");
-  if (!csrfState.token) {
-    throw new Error("Unable to initialize security token.");
-  }
-  return csrfState.token;
 }
 
 registerForm.addEventListener("submit", async (event) => {

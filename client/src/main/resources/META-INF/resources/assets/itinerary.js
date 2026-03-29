@@ -191,7 +191,7 @@ function renderItinerary(payload, elements) {
 
   summary.innerHTML = summaryCards.map((item) => `
     <div class="col-12 col-md-6">
-      <div class="card border h-100">
+      <div class="card border trip-shell h-100">
         <div class="card-body">
           <div class="text-secondary small text-uppercase mb-2 d-flex align-items-center gap-2">
             <i class="bi ${item.icon}"></i>

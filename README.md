@@ -79,14 +79,7 @@ dvc get ../dataset data/raw/flight_001.eml -o src/main/resources/mail/flight_001
 ./mvnw clean package
 ```
 
-## Aplicación Web
-
-Con el valor por defecto:
-
-- Web `http://localhost:8080/`
-- API REST `http://localhost:8080/api/extractions`
-
-### Opción 1: Docker
+### Docker
 
 Para hacer deploy de la webapp es necesario ejecutar compose
 
@@ -100,29 +93,22 @@ Para detener la webapp:
 docker compose down
 ```
 
+Para destruir el volumen creado, usar el flag `-v`
+
+```bash
+docker compose down -v
+```
+
 Para obtener recomendaciones más rápido se recomienda la ejecución local de Ollama y qwen2.5:1.5b.
 Si no cuenta con Ollama local se creará el contenedor de Docker necesario (pero usará sólo CPU y no GPU).
 No es necesario descargar manualmente el modelo, la primera ejecución de docker-compose lo hará.
 
-### Opción 2: Spring Boot
+### Spring Boot
 
 Para hacer deploy la webapp es necesario ejecutar el módulo `server`:
 
 ```bash
 ./mvnw -pl server -am spring-boot:run
-```
-
-## Web
-
-1. Subir un archivo `.eml` en el formulario `Desde .eml`
-2. Hacer click en el botón de extracción
-3. El resultado aparece abajo en formato JSON
-
-## API Rest
-
-```bash
-curl -X POST http://localhost:8080/api/extractions/eml \
-  -F "file=@/ruta/al/mail.eml"
 ```
 
 ## Notas

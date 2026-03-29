@@ -44,7 +44,7 @@ function recommendationKey(city, country, days) {
 
 function recommendationTabsMarkup(itinerary, selectedDayIndex) {
   return `
-    <ul class="nav nav-pills mb-3">
+    <ul class="nav nav-tabs mb-0">
       ${itinerary.map((day, dayIndex) => `
         <li class="nav-item">
           <button

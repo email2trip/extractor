@@ -6,9 +6,15 @@ import java.util.List;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.server.ResponseStatusException;
 import xyz.email2trip.api.Interest;
+import xyz.email2trip.api.TripSummaryResponse;
 import xyz.email2trip.server.security.User;
 import xyz.email2trip.server.security.UserProfileService;
+import xyz.email2trip.server.service.TripApplicationService;
+
+import static org.springframework.http.HttpStatus.NOT_FOUND;
 
 @Controller
 public class PageController {
@@ -55,9 +61,11 @@ public class PageController {
     );
 
     private final UserProfileService userProfileService;
+    private final TripApplicationService tripApplicationService;
 
-    public PageController(UserProfileService userProfileService) {
+    public PageController(UserProfileService userProfileService, TripApplicationService tripApplicationService) {
         this.userProfileService = userProfileService;
+        this.tripApplicationService = tripApplicationService;
     }
 
     @GetMapping({"/", "/login"})
@@ -66,9 +74,36 @@ public class PageController {
     }
 
     @GetMapping("/app")
-    public String appPage(Model model, Principal principal) {
+    public String appPage() {
+        return "redirect:/trips";
+    }
+
+    @GetMapping("/trips")
+    public String tripsPage(Model model, Principal principal) {
         User user = userProfileService.getRequiredUser(principal.getName());
         model.addAttribute("userEmail", user.getEmail());
+        model.addAttribute("selectedInterests", user.getInterests());
+        model.addAttribute("interestOptions", INTEREST_OPTIONS);
+        model.addAttribute("trips", tripApplicationService.listTrips(user.getEmail()));
+        return "trips";
+    }
+
+    @GetMapping("/trips/new")
+    public String newTripPage(Model model, Principal principal) {
+        User user = userProfileService.getRequiredUser(principal.getName());
+        model.addAttribute("userEmail", user.getEmail());
+        return "trip-new";
+    }
+
+    @GetMapping("/trips/{tripId}")
+    public String tripDetailPage(@PathVariable Long tripId, Model model, Principal principal) {
+        User user = userProfileService.getRequiredUser(principal.getName());
+        TripSummaryResponse trip = tripApplicationService.findTripSummary(user.getEmail(), tripId)
+                .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Trip not found."));
+
+        model.addAttribute("userEmail", user.getEmail());
+        model.addAttribute("trip", trip);
+        model.addAttribute("tripId", tripId);
         model.addAttribute("selectedInterests", user.getInterests());
         model.addAttribute("interestOptions", INTEREST_OPTIONS);
         return "app";

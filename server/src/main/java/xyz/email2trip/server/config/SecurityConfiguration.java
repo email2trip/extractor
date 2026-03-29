@@ -41,7 +41,7 @@ public class SecurityConfiguration {
                 .formLogin(form -> form
                         .loginPage("/login")
                         .usernameParameter("email")
-                        .defaultSuccessUrl("/app", true)
+                        .defaultSuccessUrl("/trips", true)
                         .failureUrl("/login?error")
                         .permitAll()
                 )
@@ -93,4 +93,5 @@ public class SecurityConfiguration {
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         objectMapper.writeValue(response.getOutputStream(), problemDetail);
     }
+
 }
