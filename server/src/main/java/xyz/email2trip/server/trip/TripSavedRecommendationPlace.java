@@ -35,6 +35,12 @@ public class TripSavedRecommendationPlace {
     @Column(nullable = false)
     private String category;
 
+    @Column
+    private Double latitude;
+
+    @Column
+    private Double longitude;
+
     protected TripSavedRecommendationPlace() {
     }
 
@@ -43,6 +49,8 @@ public class TripSavedRecommendationPlace {
         this.name = place.name();
         this.description = place.description();
         this.category = place.category();
+        this.latitude = place.latitude();
+        this.longitude = place.longitude();
     }
 
     void attachToDay(TripSavedRecommendationDay recommendationDay) {
@@ -50,7 +58,7 @@ public class TripSavedRecommendationPlace {
     }
 
     public RecommendationPlace toResponse() {
-        return new RecommendationPlace(name, description, category);
+        return new RecommendationPlace(name, description, category, latitude, longitude);
     }
 
 }

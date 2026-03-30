@@ -67,6 +67,16 @@ Por el momento solo recomienda nombres de POIs. Se intentó pedir además las co
 - #### qwen2.5:1.5b
   - https://github.com/QwenLM/Qwen2.5
 
+## APIs Externas
+
+- #### MediaWiki API
+  - https://www.mediawiki.org/wiki/API:Action_API
+  - Para las imágenes de las ciudades destino en My Trips
+
+- #### Nominatim API
+  - https://nominatim.org/release-docs/develop/api/Overview/
+  - Para obtener las coordenadas de los POIs de las recomendaciones a partir de un nombre, ciudad y país
+
 ### Ejecución Core
 
 Para copiar los archivos .eml necesarios del repositorio local DVC del dataset ejecutar el siguiente comando

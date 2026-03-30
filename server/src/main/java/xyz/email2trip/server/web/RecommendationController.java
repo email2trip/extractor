@@ -38,4 +38,9 @@ public class RecommendationController {
         return recommendationApplicationService.recommend(enrichedRequest);
     }
 
+    @PostMapping(path = "/geocode", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+    public TripRecommendationResponse geocode(@RequestBody TripRecommendationResponse recommendation) {
+        return recommendationApplicationService.enrichWithCoordinates(recommendation);
+    }
+
 }

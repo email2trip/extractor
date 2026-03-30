@@ -29,13 +29,37 @@
   background: #dbe7d3;
 }
 
+.recommendation-map-card {
+  min-height: 39rem;
+}
+
+.recommendation-day-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.recommendation-overlay {
+  width: min(21rem, calc(100% - 2rem));
+}
+
+.recommendation-place-title {
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.recommendation-place-description {
+  font-weight: 600;
+  color: #4b5563;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
 .segment-map-canvas {
   position: absolute;
   inset: 0;
   z-index: 0;
 }
 
-.recommendation-stage {
+.recommendation-map-canvas {
   position: absolute;
   inset: 0;
   z-index: 0;
@@ -144,6 +168,15 @@
   line-height: 1;
 }
 
+.recommendation-pin {
+  width: 2rem;
+  height: 2rem;
+}
+
+.recommendation-pin i {
+  font-size: 0.95rem;
+}
+
 .recommendation-nav-button {
   width: 2.2rem;
   height: 2.2rem;
@@ -183,6 +216,10 @@
     min-height: 34rem;
   }
 
+  .recommendation-map-card {
+    min-height: 39rem;
+  }
+
   .segment-overlay {
     top: 0.85rem;
     left: 0.85rem;
@@ -197,6 +234,10 @@
 
   .segment-map-card {
     min-height: 38rem;
+  }
+
+  .recommendation-map-card {
+    min-height: 39rem;
   }
 
   .segment-overlay-grid {

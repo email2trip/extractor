@@ -28,13 +28,13 @@ public class TripRecommendationService {
     private static final int MAX_ATTEMPTS = 3;
 
     private final ChatClient chatClient;
-    private final BeanOutputConverter<TripRecommendationResponse> outputConverter;
+    private final BeanOutputConverter<ModelTripRecommendationResponse> outputConverter;
     private final String systemPromptTemplate;
     private final String promptTemplate;
 
     public TripRecommendationService(ChatClient.Builder chatClientBuilder) {
         this.chatClient = chatClientBuilder.build();
-        this.outputConverter = new BeanOutputConverter<>(TripRecommendationResponse.class);
+        this.outputConverter = new BeanOutputConverter<>(ModelTripRecommendationResponse.class);
         this.systemPromptTemplate = loadTemplate(SYSTEM_PROMPT_TEMPLATE_RESOURCE);
         this.promptTemplate = loadPromptTemplate();
     }
@@ -150,7 +150,7 @@ public class TripRecommendationService {
     }
 
     private TripRecommendationResponse normalize(
-            TripRecommendationResponse recommendation,
+            ModelTripRecommendationResponse recommendation,
             TripRecommendationRequest request
     ) {
         if (recommendation == null || recommendation.itinerary() == null || recommendation.itinerary().isEmpty()) {
@@ -160,7 +160,20 @@ public class TripRecommendationService {
                 request.city(),
                 request.country(),
                 request.days(),
-                recommendation.itinerary()
+                recommendation.itinerary().stream()
+                        .map(day -> new RecommendationDay(
+                                day.day(),
+                                day.title(),
+                                day.summary(),
+                                day.places().stream()
+                                        .map(place -> new RecommendationPlace(
+                                                place.name(),
+                                                place.description(),
+                                                place.category()
+                                        ))
+                                        .toList()
+                        ))
+                        .toList()
         );
     }
 
@@ -220,6 +233,26 @@ public class TripRecommendationService {
         } catch (IOException exception) {
             throw new IllegalStateException("Failed to load prompt template: " + resourceName, exception);
         }
+    }
+
+    private record ModelTripRecommendationResponse(
+            List<ModelRecommendationDay> itinerary
+    ) {
+    }
+
+    private record ModelRecommendationDay(
+            int day,
+            String title,
+            String summary,
+            List<ModelRecommendationPlace> places
+    ) {
+    }
+
+    private record ModelRecommendationPlace(
+            String name,
+            String description,
+            String category
+    ) {
     }
 
 }

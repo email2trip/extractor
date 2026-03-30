@@ -1,7 +1,10 @@
+(() => {
 const recommendationState = {
   cache: new Map(),
   selectedKey: null
 };
+
+const RECOMMENDATION_MAP_ELEMENT_ID = "recommendation-map";
 
 const preferredInterests = new Set(
   (document.getElementById("recommendation-content")?.dataset.preferredInterests || "")
@@ -59,7 +62,43 @@ function recommendationTabsMarkup(itinerary, selectedDayIndex) {
   `;
 }
 
-function recommendationDayMarkup(day, dayIndex, activeIndex) {
+function recommendationHasAllCoordinates(payload) {
+  const itinerary = Array.isArray(payload?.itinerary) ? payload.itinerary : [];
+  return itinerary.every((day) => Array.isArray(day?.places)
+    && day.places.every((place) => place?.latitude != null && place?.longitude != null));
+}
+
+function recommendationStageMarkup(stateEntry, place, fallbackAirport) {
+  if (stateEntry?.geocodingStatus === "pending") {
+    return `
+      <div class="d-flex h-100 w-100 flex-column align-items-center justify-content-center text-center text-secondary small p-3 gap-3">
+        <span class="spinner-border text-primary" aria-hidden="true"></span>
+        <span>Geolocating places on the map...</span>
+      </div>
+    `;
+  }
+
+  if (stateEntry?.geocodingStatus === "done"
+    && (!place || place.latitude == null || place.longitude == null)
+    && !fallbackAirport) {
+    return `
+      <div class="d-flex h-100 w-100 align-items-center justify-content-center text-center text-secondary small p-3">
+        Map unavailable for this place.
+      </div>
+    `;
+  }
+
+  return "";
+}
+
+function preferredInterestCategory(place) {
+  if (!place?.category || place.category === "NONE") {
+    return null;
+  }
+  return preferredInterests.has(place.category) ? place.category : null;
+}
+
+function recommendationDayMarkup(day, dayIndex, activeIndex, stateEntry, fallbackAirport) {
   const places = Array.isArray(day.places) ? day.places : [];
   const place = places[activeIndex] || null;
   const interest = place?.category && place.category !== "NONE"
@@ -70,55 +109,60 @@ function recommendationDayMarkup(day, dayIndex, activeIndex) {
   return `
     <article class="card border trip-shell">
       <div class="card-body p-2">
-        <div class="segment-map-card">
-          <div class="recommendation-stage"></div>
-          <div class="segment-overlay">
-            <div class="mb-3">
-              <div class="recommendation-place-header mb-2">
-                <div class="segment-header-line">
-                  <span class="segment-header-item">
-                    <i class="bi bi-compass-fill text-primary"></i>
-                    <span class="fw-semibold">${escapeHtml(day.title || "Recommendations")}</span>
-                  </span>
-                </div>
-                <div class="d-inline-flex align-items-center gap-2">
-                  <button type="button" class="recommendation-nav-button" data-direction="prev" data-day-index="${dayIndex}" ${activeIndex <= 0 ? "disabled" : ""}>
-                    <i class="bi bi-chevron-left"></i>
-                  </button>
-                  <button type="button" class="recommendation-nav-button" data-direction="next" data-day-index="${dayIndex}" ${activeIndex >= places.length - 1 ? "disabled" : ""}>
-                    <i class="bi bi-chevron-right"></i>
-                  </button>
-                </div>
-              </div>
-              <div class="small text-secondary">${escapeHtml(day.summary || "")}</div>
+        <div class="recommendation-day-summary px-2 pt-2 pb-3">
+          <div class="recommendation-place-header mb-2">
+            <div class="segment-header-line">
+              <span class="segment-header-item">
+                <i class="bi bi-compass-fill text-primary"></i>
+                <span class="fw-semibold">${escapeHtml(day.title || "Recommendations")}</span>
+              </span>
             </div>
-            <div class="d-grid">
-              <div class="segment-meta-card">
-                <div class="text-secondary small text-uppercase mb-2 d-flex align-items-center gap-2">
-                  <i class="bi bi-geo-alt-fill text-primary"></i>
-                  <span>Point of interest</span>
-                </div>
-                <div class="d-flex align-items-center gap-2 mb-2">
-                  <span class="recommendation-place-index">${activeIndex + 1}</span>
-                  <div class="fs-5 fw-semibold">${escapeHtml(place?.name || "-")}</div>
-                </div>
-                ${interest && isPreferred ? `
-                  <div class="mb-2">
-                    <span class="badge d-inline-flex align-items-center gap-2" style="${interest.style}">
-                      <span>⭐</span>
-                      <span>${escapeHtml(interest.emoji)}</span>
-                      <span>${escapeHtml(interest.label)}</span>
-                    </span>
-                  </div>
-                ` : ""}
-                <div class="small text-secondary">${escapeHtml(place?.description || "No description available.")}</div>
-              </div>
+            <div class="d-inline-flex align-items-center gap-2">
+              <button type="button" class="recommendation-nav-button" data-direction="prev" data-day-index="${dayIndex}" ${activeIndex <= 0 ? "disabled" : ""}>
+                <i class="bi bi-chevron-left"></i>
+              </button>
+              <button type="button" class="recommendation-nav-button" data-direction="next" data-day-index="${dayIndex}" ${activeIndex >= places.length - 1 ? "disabled" : ""}>
+                <i class="bi bi-chevron-right"></i>
+              </button>
             </div>
+          </div>
+          <div class="small text-secondary">${escapeHtml(day.summary || "")}</div>
+        </div>
+        <div class="segment-map-card recommendation-map-card">
+          <div id="${RECOMMENDATION_MAP_ELEMENT_ID}" class="segment-map-canvas recommendation-map-canvas d-flex align-items-center justify-content-center text-center text-secondary small p-3">
+            ${recommendationStageMarkup(stateEntry, place, fallbackAirport)}
+          </div>
+          <div class="segment-overlay recommendation-overlay">
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="recommendation-place-index">${activeIndex + 1}</span>
+              <div class="fs-5 fw-semibold recommendation-place-title">${escapeHtml(place?.name || "-")}</div>
+            </div>
+            ${interest && isPreferred ? `
+              <div class="mb-2">
+                <span class="badge d-inline-flex align-items-center gap-2" style="${interest.style}">
+                  <span>⭐</span>
+                  <span>${escapeHtml(interest.emoji)}</span>
+                  <span>${escapeHtml(interest.label)}</span>
+                </span>
+              </div>
+            ` : ""}
+            <div class="small text-secondary recommendation-place-description">${escapeHtml(place?.description || "No description available.")}</div>
           </div>
         </div>
       </div>
     </article>
   `;
+}
+
+function renderActiveRecommendationMap(payload, place, fallbackAirport) {
+  window.segmentMaps?.renderRecommendationPlace({
+    elementId: RECOMMENDATION_MAP_ELEMENT_ID,
+    place,
+    preferredCategory: preferredInterestCategory(place),
+    fallbackAirport,
+    city: payload?.city,
+    country: payload?.country
+  });
 }
 
 function bindRecommendationNavigation(payload, elements) {
@@ -172,17 +216,25 @@ function renderRecommendations(payload, elements) {
 
   const activeDay = itinerary[selectedDayIndex] || itinerary[0];
   const activeDayIndex = itinerary[selectedDayIndex] ? selectedDayIndex : 0;
+  const activePlaceIndex = daySelections[activeDayIndex] || 0;
+  const activePlace = Array.isArray(activeDay?.places) ? (activeDay.places[activePlaceIndex] || null) : null;
+  const fallbackAirport = elements.fallbackAirport || null;
 
   elements.content.innerHTML = `
     ${recommendationTabsMarkup(itinerary, activeDayIndex)}
-    ${recommendationDayMarkup(activeDay, activeDayIndex, daySelections[activeDayIndex] || 0)}
+    ${recommendationDayMarkup(activeDay, activeDayIndex, activePlaceIndex, stateEntry, fallbackAirport)}
   `;
 
   bindRecommendationNavigation(payload, elements);
+  if (stateEntry?.geocodingStatus === "done") {
+    renderActiveRecommendationMap(payload, activePlace, fallbackAirport);
+  }
 }
 
 window.recommendationsUi = {
+  hasAllCoordinates: recommendationHasAllCoordinates,
   key: recommendationKey,
   render: renderRecommendations,
   state: recommendationState
 };
+})();

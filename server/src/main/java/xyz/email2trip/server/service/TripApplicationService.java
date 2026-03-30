@@ -88,23 +88,25 @@ public class TripApplicationService {
         Trip trip = getRequiredTrip(email, tripId);
         validateDestination(trip, recommendation.city(), recommendation.country());
         validateRecommendation(recommendation);
+        TripRecommendationResponse geocodedRecommendation =
+                recommendationApplicationService.enrichWithCoordinates(recommendation);
 
         TripSavedRecommendation savedRecommendation = trip.findSavedRecommendation(
-                        recommendation.city(),
-                        recommendation.country()
+                        geocodedRecommendation.city(),
+                        geocodedRecommendation.country()
                 )
                 .orElseGet(() -> {
                     TripSavedRecommendation createdRecommendation = new TripSavedRecommendation(
-                            recommendation.city(),
-                            recommendation.country(),
-                            recommendation.days()
+                            geocodedRecommendation.city(),
+                            geocodedRecommendation.country(),
+                            geocodedRecommendation.days()
                     );
                     trip.addSavedRecommendation(createdRecommendation);
                     return createdRecommendation;
                 });
 
         TripRecommendationResponse existingResponse = savedRecommendation.toResponse();
-        if (existingResponse.equals(recommendation)) {
+        if (existingResponse.equals(geocodedRecommendation)) {
             return existingResponse;
         }
 
@@ -113,7 +115,7 @@ public class TripApplicationService {
             tripRepository.flush();
         }
 
-        savedRecommendation.replaceItinerary(recommendation.itinerary());
+        savedRecommendation.replaceItinerary(geocodedRecommendation.itinerary());
         tripRepository.save(trip);
         return savedRecommendation.toResponse();
     }

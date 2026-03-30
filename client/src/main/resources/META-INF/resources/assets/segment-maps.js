@@ -1,16 +1,29 @@
+(() => {
 // Minimal Leaflet integration for per-segment route previews.
 // Docs:
 // https://leafletjs.com/examples/quick-start/
 
 const LEAFLET_PRIMARY_COLOR = "#0d6efd";
 const LEAFLET_SECONDARY_COLOR = "#6c757d";
-const LEAFLET_TILE_LAYER_URL = "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
-const LEAFLET_TILE_LAYER_OPTIONS = {
+const SEGMENT_TILE_LAYER_URL = "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
+const SEGMENT_TILE_LAYER_OPTIONS = {
   subdomains: "abc",
   maxZoom: 17,
   attribution:
     '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors ' +
     '&copy; <a href="https://carto.com/attributions">CARTO</a>'
+};
+const RECOMMENDATION_TILE_LAYER_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const RECOMMENDATION_TILE_LAYER_OPTIONS = {
+  maxZoom: 19,
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+};
+const RECOMMENDATION_INTEREST_STYLE = {
+  CULTURE_HISTORIC: { color: "#0d6efd", iconClass: "bi-bank" },
+  NATURE: { color: "#146c43", iconClass: "bi-tree-fill" },
+  SHOPPING: { color: "#997404", iconClass: "bi-bag-fill" },
+  NIGHTLIFE: { color: "#6f42c1", iconClass: "bi-moon-stars-fill" },
+  RELIGIOUS: { color: "#7a4b1f", iconClass: "bi-building" }
 };
 
 function mapFallbackMarkup(message) {
@@ -37,13 +50,17 @@ function segmentCoordinate(airport) {
 }
 
 function fitMapToSegment(map, departureCoordinate, arrivalCoordinate, container) {
-  const overlay = container.closest(".segment-map-card")?.querySelector(".segment-overlay");
-  const leftOverlayWidth = overlay ? overlay.getBoundingClientRect().width + 32 : 48;
+  const leftOverlayWidth = overlayPaddingLeft(container);
   map.fitBounds([departureCoordinate, arrivalCoordinate], {
     paddingTopLeft: [leftOverlayWidth, 24],
     paddingBottomRight: [24, 24],
     maxZoom: 6
   });
+}
+
+function overlayPaddingLeft(container) {
+  const overlay = container.closest(".segment-map-card")?.querySelector(".segment-overlay");
+  return overlay ? overlay.getBoundingClientRect().width + 32 : 48;
 }
 
 function airportLabel(marker, code, direction) {
@@ -65,6 +82,51 @@ function airportPinIcon(color) {
     `,
     iconSize: [28, 28],
     iconAnchor: [14, 14]
+  });
+}
+
+function recommendationPinIcon(color, iconClass = "bi-geo-alt-fill") {
+  return L.divIcon({
+    className: "",
+    html: `
+      <div class="airport-pin recommendation-pin" style="background:${color}">
+        <i class="bi ${iconClass}"></i>
+      </div>
+    `,
+    iconSize: [32, 32],
+    iconAnchor: [16, 16]
+  });
+}
+
+function recommendationVisualStyle(preview) {
+  const preferredCategory = preview?.preferredCategory;
+  if (!preferredCategory || !RECOMMENDATION_INTEREST_STYLE[preferredCategory]) {
+    return {
+      color: LEAFLET_PRIMARY_COLOR,
+      iconClass: "bi-geo-alt-fill"
+    };
+  }
+  return RECOMMENDATION_INTEREST_STYLE[preferredCategory];
+}
+
+function centerMapOnPointWithOverlay(map, coordinate, container, zoom = 14) {
+  map.setView(coordinate, zoom, {
+    animate: false
+  });
+
+  const leftPadding = overlayPaddingLeft(container);
+  const rightPadding = 24;
+  const horizontalOffset = (leftPadding - rightPadding) / 2;
+  if (horizontalOffset <= 0) {
+    return;
+  }
+
+  const shiftedCenter = map.unproject(
+    map.project(coordinate, zoom).subtract([horizontalOffset, 0]),
+    zoom
+  );
+  map.setView(shiftedCenter, zoom, {
+    animate: false
   });
 }
 
@@ -93,7 +155,7 @@ function renderSegmentMap(segment) {
     tapHold: true,
     touchZoom: true
   });
-  L.tileLayer(LEAFLET_TILE_LAYER_URL, LEAFLET_TILE_LAYER_OPTIONS).addTo(map);
+  L.tileLayer(SEGMENT_TILE_LAYER_URL, SEGMENT_TILE_LAYER_OPTIONS).addTo(map);
   L.control.zoom({ position: "topright" }).addTo(map);
 
   const departureMarker = L.marker(departureCoordinate, {
@@ -119,6 +181,92 @@ function renderSegmentMap(segment) {
   fitMapToSegment(map, departureCoordinate, arrivalCoordinate, container);
 }
 
+function placeCoordinate(place) {
+  if (!place || place.latitude == null || place.longitude == null) {
+    return null;
+  }
+  return [place.latitude, place.longitude];
+}
+
+function renderRecommendationLeafletMap(preview) {
+  const container = document.getElementById(preview.elementId);
+  if (!container) {
+    return;
+  }
+
+  const coordinate = placeCoordinate(preview.place);
+  const fallbackCoordinate = segmentCoordinate(preview.fallbackAirport);
+  const mapCoordinate = coordinate || fallbackCoordinate;
+  if (!mapCoordinate) {
+    renderMapFallback(preview.elementId, "Map unavailable for this place.");
+    return;
+  }
+
+  container.innerHTML = "";
+  const map = L.map(container, {
+    zoomControl: false,
+    attributionControl: true,
+    dragging: true,
+    scrollWheelZoom: true,
+    doubleClickZoom: true,
+    boxZoom: true,
+    keyboard: true,
+    tapHold: true,
+    touchZoom: true
+  });
+  L.tileLayer(RECOMMENDATION_TILE_LAYER_URL, RECOMMENDATION_TILE_LAYER_OPTIONS).addTo(map);
+  L.control.zoom({ position: "topright" }).addTo(map);
+
+  if (coordinate) {
+    const visualStyle = recommendationVisualStyle(preview);
+    L.marker(coordinate, {
+      icon: recommendationPinIcon(visualStyle.color, visualStyle.iconClass)
+    })
+      .bindTooltip(
+        [preview.place.name, preview.city, preview.country].filter(Boolean).join(" · "),
+        { direction: "top" }
+      )
+      .addTo(map);
+
+    L.circleMarker(coordinate, {
+      radius: 22,
+      color: visualStyle.color,
+      weight: 2,
+      opacity: 0.55,
+      fillColor: visualStyle.color,
+      fillOpacity: 0.08
+    }).addTo(map);
+
+    centerMapOnPointWithOverlay(map, coordinate, container, 16);
+    return;
+  }
+
+  const airportMarker = L.marker(fallbackCoordinate, {
+    icon: airportPinIcon(LEAFLET_SECONDARY_COLOR)
+  })
+    .bindTooltip(
+      [
+        preview.fallbackAirport?.code,
+        preview.fallbackAirport?.name,
+        "fallback"
+      ].filter(Boolean).join(" · "),
+      { direction: "top" }
+    )
+    .addTo(map);
+  airportLabel(airportMarker, preview.fallbackAirport?.code, "top");
+
+  L.circleMarker(fallbackCoordinate, {
+    radius: 18,
+    color: LEAFLET_SECONDARY_COLOR,
+    weight: 2,
+    opacity: 0.45,
+    fillColor: LEAFLET_SECONDARY_COLOR,
+    fillOpacity: 0.08
+  }).addTo(map);
+
+  centerMapOnPointWithOverlay(map, fallbackCoordinate, container, 11);
+}
+
 window.segmentMaps = {
   async render(segments) {
     if (!segments.length) {
@@ -129,5 +277,16 @@ window.segmentMaps = {
       return;
     }
     segments.forEach(renderSegmentMap);
+  },
+  renderRecommendationPlace(preview) {
+    if (!preview) {
+      return;
+    }
+    if (!window.L) {
+      renderMapFallback(preview.elementId, "Leaflet failed to load.");
+      return;
+    }
+    renderRecommendationLeafletMap(preview);
   }
 };
+})();

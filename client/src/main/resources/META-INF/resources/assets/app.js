@@ -39,6 +39,7 @@ const tripState = {
   detail: null,
   selectedDestination: null,
   currentRecommendation: null,
+  currentRecommendationKey: null,
   savedRecommendationsByDestination: new Map(),
   canSaveCurrentRecommendation: false,
   selectedDays: 3
@@ -115,6 +116,20 @@ function destinationKey(city, country) {
   return `${city}|${country}`;
 }
 
+function recommendationFallbackAirport(city, country) {
+  const segments = Array.isArray(tripState.detail?.extraction?.enrichment?.segments)
+    ? tripState.detail.extraction.enrichment.segments
+    : [];
+
+  return segments
+    .map((segment) => segment?.arrivalAirport)
+    .find((airport) => airport
+      && airport.city === city
+      && airport.countryName === country
+      && airport.latitude != null
+      && airport.longitude != null) || null;
+}
+
 function recommendationCacheKey(payload) {
   return window.recommendationsUi.key(payload.city, payload.country, payload.days);
 }
@@ -175,6 +190,7 @@ function setDeleteTripLoading(isLoading) {
 
 function resetRecommendationView(message) {
   tripState.currentRecommendation = null;
+  tripState.currentRecommendationKey = null;
   tripState.canSaveCurrentRecommendation = false;
   recommendationContent.innerHTML = "";
   recommendationResultBox.textContent = "No recommendation has been loaded yet.";
@@ -184,29 +200,186 @@ function resetRecommendationView(message) {
   saveRecommendationButton.disabled = true;
 }
 
-function primeRecommendationCache(payload) {
+function primeRecommendationCache(payload, options = {}) {
   const cacheKey = recommendationCacheKey(payload);
   const existing = window.recommendationsUi.state.cache.get(cacheKey);
   const defaultSelections = Array.isArray(payload?.itinerary) ? payload.itinerary.map(() => 0) : [];
+  const hasAllCoordinates = window.recommendationsUi.hasAllCoordinates(payload);
   window.recommendationsUi.state.cache.set(cacheKey, {
     payload,
     daySelections: existing?.daySelections || defaultSelections,
-    selectedDayIndex: existing?.selectedDayIndex || 0
+    selectedDayIndex: existing?.selectedDayIndex || 0,
+    geocodingStatus: hasAllCoordinates ? "done" : "idle",
+    isSaved: options.isSaved ?? existing?.isSaved ?? false,
+    persistingCoordinates: false,
+    geocodingRequestId: existing?.geocodingRequestId || 0
   });
   return cacheKey;
+}
+
+function updateCachedRecommendation(cacheKey, payload, options = {}) {
+  const stateEntry = window.recommendationsUi.state.cache.get(cacheKey);
+  if (!stateEntry) {
+    return;
+  }
+  stateEntry.payload = payload;
+  if (typeof options.isSaved === "boolean") {
+    stateEntry.isSaved = options.isSaved;
+  }
+  if (typeof options.geocodingStatus === "string") {
+    stateEntry.geocodingStatus = options.geocodingStatus;
+  }
+}
+
+function renderSelectedRecommendationFromCache() {
+  const cacheKey = window.recommendationsUi.state.selectedKey;
+  if (!cacheKey) {
+    return;
+  }
+  const stateEntry = window.recommendationsUi.state.cache.get(cacheKey);
+  if (!stateEntry) {
+    return;
+  }
+  tripState.currentRecommendation = stateEntry.payload;
+  tripState.currentRecommendationKey = cacheKey;
+  renderRecommendationJson(stateEntry.payload);
+  try {
+    window.recommendationsUi.render(stateEntry.payload, {
+      content: recommendationContent,
+      fallbackAirport: recommendationFallbackAirport(stateEntry.payload.city, stateEntry.payload.country)
+    });
+  } catch (error) {
+    console.error(error);
+    recommendationContent.innerHTML = "";
+    recommendationEmpty.textContent = "Recommendation loaded, but the map could not be rendered.";
+    recommendationEmpty.classList.remove("d-none");
+  }
+}
+
+async function persistSavedRecommendationCoordinates(cacheKey, payload) {
+  const stateEntry = window.recommendationsUi.state.cache.get(cacheKey);
+  if (!stateEntry || stateEntry.persistingCoordinates) {
+    return;
+  }
+
+  stateEntry.persistingCoordinates = true;
+  try {
+    const csrfToken = ensureCsrfToken();
+    const response = await fetch(`/api/trips/${encodeURIComponent(tripId)}/recommendations`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        [csrfState.headerName]: csrfToken
+      },
+      body: JSON.stringify(payload)
+    });
+    const savedPayload = await handleResponse(response, "Recommendation coordinate save failed.");
+    tripState.savedRecommendationsByDestination.set(
+      destinationKey(savedPayload.city, savedPayload.country),
+      savedPayload
+    );
+    updateCachedRecommendation(cacheKey, savedPayload, {
+      isSaved: true,
+      geocodingStatus: "done"
+    });
+    if (tripState.currentRecommendationKey === cacheKey) {
+      renderSelectedRecommendationFromCache();
+    }
+  } catch (error) {
+    console.error(error);
+  } finally {
+    const latestEntry = window.recommendationsUi.state.cache.get(cacheKey);
+    if (latestEntry) {
+      latestEntry.persistingCoordinates = false;
+    }
+  }
+}
+
+async function geocodeRecommendationInBackground(cacheKey) {
+  const stateEntry = window.recommendationsUi.state.cache.get(cacheKey);
+  if (!stateEntry || stateEntry.geocodingStatus === "pending") {
+    return;
+  }
+  if (window.recommendationsUi.hasAllCoordinates(stateEntry.payload)) {
+    stateEntry.geocodingStatus = "done";
+    return;
+  }
+
+  const requestId = (stateEntry.geocodingRequestId || 0) + 1;
+  stateEntry.geocodingRequestId = requestId;
+  stateEntry.geocodingStatus = "pending";
+  if (tripState.currentRecommendationKey === cacheKey) {
+    renderSelectedRecommendationFromCache();
+  }
+
+  try {
+    const csrfToken = ensureCsrfToken();
+    const response = await fetch("/api/recommendations/geocode", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        [csrfState.headerName]: csrfToken
+      },
+      body: JSON.stringify(stateEntry.payload)
+    });
+    const geocodedPayload = await handleResponse(response, "Recommendation geocoding failed.");
+    const latestEntry = window.recommendationsUi.state.cache.get(cacheKey);
+    if (!latestEntry || latestEntry.geocodingRequestId !== requestId) {
+      return;
+    }
+    updateCachedRecommendation(cacheKey, geocodedPayload, {
+      geocodingStatus: "done"
+    });
+
+    if (tripState.savedRecommendationsByDestination.has(destinationKey(geocodedPayload.city, geocodedPayload.country))) {
+      tripState.savedRecommendationsByDestination.set(
+        destinationKey(geocodedPayload.city, geocodedPayload.country),
+        geocodedPayload
+      );
+    }
+
+    if (tripState.currentRecommendationKey === cacheKey) {
+      renderSelectedRecommendationFromCache();
+    }
+
+    if (latestEntry.isSaved) {
+      void persistSavedRecommendationCoordinates(cacheKey, geocodedPayload);
+    }
+  } catch (error) {
+    const latestEntry = window.recommendationsUi.state.cache.get(cacheKey);
+    if (latestEntry && latestEntry.geocodingRequestId === requestId) {
+      latestEntry.geocodingStatus = "done";
+    }
+    if (tripState.currentRecommendationKey === cacheKey) {
+      renderSelectedRecommendationFromCache();
+    }
+    console.error(error);
+  }
 }
 
 function showRecommendation(payload, options = {}) {
   tripState.currentRecommendation = payload;
   tripState.canSaveCurrentRecommendation = options.allowSave === true;
-  const cacheKey = primeRecommendationCache(payload);
+  const cacheKey = primeRecommendationCache(payload, options);
+  tripState.currentRecommendationKey = cacheKey;
   window.recommendationsUi.state.selectedKey = cacheKey;
   recommendationEmpty.classList.add("d-none");
   renderRecommendationJson(payload);
-  window.recommendationsUi.render(payload, {
-    content: recommendationContent
-  });
+  try {
+    window.recommendationsUi.render(payload, {
+      content: recommendationContent,
+      fallbackAirport: recommendationFallbackAirport(payload.city, payload.country)
+    });
+  } catch (error) {
+    console.error(error);
+    recommendationContent.innerHTML = "";
+    recommendationEmpty.textContent = "Recommendation loaded, but the map could not be rendered.";
+    recommendationEmpty.classList.remove("d-none");
+  }
   saveRecommendationButton.disabled = false;
+  window.setTimeout(() => {
+    void geocodeRecommendationInBackground(cacheKey);
+  }, 0);
 
   if (options.statusMessage) {
     setRecommendationStatus(options.statusMessage);
@@ -233,7 +406,7 @@ function selectDestination(city, country) {
   if (savedRecommendation) {
     tripState.selectedDays = savedRecommendation.days;
     renderRecommendationDaysSelection();
-    showRecommendation(savedRecommendation, { allowSave: false });
+    showRecommendation(savedRecommendation, { allowSave: false, isSaved: true });
     setRecommendationStatus("");
     return;
   }
@@ -288,7 +461,7 @@ function loadSavedRecommendations(savedRecommendations) {
       destinationKey(recommendation.city, recommendation.country),
       recommendation
     );
-    primeRecommendationCache(recommendation);
+    primeRecommendationCache(recommendation, { isSaved: true });
   });
 }
 
@@ -391,7 +564,8 @@ async function generateRecommendation() {
     const payload = await handleResponse(response, "Recommendation generation failed.");
     showRecommendation(payload, {
       statusMessage: `${payload.days}-day recommendation generated for ${payload.city}`,
-      allowSave: true
+      allowSave: true,
+      isSaved: false
     });
   } catch (error) {
     resetRecommendationView(error.message || "Recommendation generation failed.");
@@ -450,7 +624,7 @@ async function saveRecommendation() {
     tripState.canSaveCurrentRecommendation = false;
     tripState.selectedDays = payload.days;
     renderRecommendationDaysSelection();
-    showRecommendation(payload, { allowSave: false });
+    showRecommendation(payload, { allowSave: false, isSaved: true });
     setRecommendationStatus("");
   } catch (error) {
     setRecommendationStatus(error.message || "Save failed");
