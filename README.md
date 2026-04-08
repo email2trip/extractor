@@ -64,8 +64,8 @@ Por el momento solo recomienda nombres de POIs. Se intentó pedir además las co
 - #### Ollama
   - https://ollama.ai/
 
-- #### qwen2.5:1.5b
-  - https://github.com/QwenLM/Qwen2.5
+- #### gemma4:e4b
+  - https://ai.google.dev/gemma/docs/core/model_card_4?hl=es-419
 
 ## APIs Externas
 
@@ -139,18 +139,13 @@ ollama serve
 En otra terminal:
 
 ```bash
-ollama pull qwen2.5:1.5b
+ollama pull gemma4:e4b
 ```
 
-Ahora al listar los modelos debe obtener una salida como la siguiente:
+Ahora al listar los modelos se debe ver en la salida
 
 ```bash
 ollama list
-```
-
-```terminaloutput
-NAME            ID              SIZE      MODIFIED     
-qwen2.5:1.5b    65ec06548149    986 MB    1 second ago
 ```
 
 La configuración del test requiere definir esta variable de entorno en la Run Configuration de IntelliJ:
