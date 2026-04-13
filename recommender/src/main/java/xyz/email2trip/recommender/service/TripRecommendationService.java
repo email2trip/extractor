@@ -45,7 +45,14 @@ public class TripRecommendationService {
 
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
             String response = recommendRawJson(request, attempt, lastValidationError);
-            TripRecommendationResponse recommendation = normalize(outputConverter.convert(response), request);
+            // En algunas pruebas la LLM retornaba un JSON con un caracter incorrecto, como ) en vez de ]
+            // Se trata de sanitizarlo ya que es un error de un solo caracter
+            String sanitizedResponse = sanitizeMalformedJson(response);
+            if (!response.equals(sanitizedResponse)) {
+                LOGGER.warn("Sanitized malformed recommendation JSON response on attempt {} for {}, {}",
+                        attempt, request.city(), request.country());
+            }
+            TripRecommendationResponse recommendation = normalize(outputConverter.convert(sanitizedResponse), request);
             try {
                 validateRecommendation(recommendation, request);
                 return recommendation;
@@ -147,6 +154,58 @@ public class TripRecommendationService {
         return java.util.Arrays.stream(Interest.values())
                 .map(Enum::name)
                 .collect(Collectors.joining(", ")) + ", NONE";
+    }
+
+    static String sanitizeMalformedJson(String response) {
+        if (response == null || response.isBlank()) {
+            return response;
+        }
+
+        StringBuilder sanitized = new StringBuilder(response.length());
+        boolean insideString = false;
+        boolean escaping = false;
+        int openArrays = 0;
+        boolean modified = false;
+
+        for (int index = 0; index < response.length(); index++) {
+            char current = response.charAt(index);
+
+            if (escaping) {
+                sanitized.append(current);
+                escaping = false;
+                continue;
+            }
+
+            if (insideString && current == '\\') {
+                sanitized.append(current);
+                escaping = true;
+                continue;
+            }
+
+            if (current == '"') {
+                insideString = !insideString;
+                sanitized.append(current);
+                continue;
+            }
+
+            if (!insideString) {
+                if (current == '[') {
+                    openArrays++;
+                } else if (current == ']') {
+                    if (openArrays > 0) {
+                        openArrays--;
+                    }
+                } else if (current == ')' && openArrays > 0) {
+                    current = ']';
+                    openArrays--;
+                    modified = true;
+                }
+            }
+
+            sanitized.append(current);
+        }
+
+        return modified ? sanitized.toString() : response;
     }
 
     private TripRecommendationResponse normalize(
