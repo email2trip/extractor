@@ -40,7 +40,7 @@
         <simple-java-mail.version>8.12.6</simple-java-mail.version>
         <jsoup.version>1.22.1</jsoup.version>
         <stanford-corenlp.version>4.5.10</stanford-corenlp.version>
-        <jackson.version>3.1.0</jackson.version>
+        <jackson.version>3.1.2</jackson.version>
         <spring-ai.version>2.0.0-M3</spring-ai.version>
         <antlr4.version>4.13.2</antlr4.version>
 
