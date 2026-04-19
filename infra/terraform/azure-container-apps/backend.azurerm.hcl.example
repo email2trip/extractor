@@ -1,0 +1,4 @@
+resource_group_name  = "rg-tfstate-email2trip"
+storage_account_name = "stemail2triptfstate"
+container_name       = "tfstate"
+key                  = "email2trip/azure-container-apps.tfstate"

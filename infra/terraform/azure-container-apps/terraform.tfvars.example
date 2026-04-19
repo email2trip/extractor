@@ -1,0 +1,29 @@
+subscription_id         = "00000000-0000-0000-0000-000000000000"
+location                = "norwayeast"
+project_name            = "email2trip"
+environment             = "demo"
+registry_server         = "docker.io"
+postgres_admin_username = "extractoradmin"
+postgres_database_name  = "extractor"
+ollama_cloud_model      = "gemma4:31b-cloud"
+ollama_cloud_base_url   = "https://ollama.com"
+app_cpu                 = 2
+app_memory              = "4Gi"
+min_replicas            = 1
+max_replicas            = 1
+budget_amount           = 10
+budget_contact_emails = [
+  "tu-mail@ejemplo.com"
+]
+
+tags = {
+  managed-by = "terraform"
+  project    = "email2trip"
+  environment = "demo"
+}
+
+# Estas variables se recomiendan vía 1Password CLI + TF_VAR_*
+# TF_VAR_registry_username
+# TF_VAR_registry_password
+# TF_VAR_container_image
+# TF_VAR_ollama_cloud_api_key

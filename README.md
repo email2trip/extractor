@@ -15,7 +15,55 @@ Por el momento solo recomienda nombres de POIs. Se intentó pedir además las co
 - `api`: entidades del modelo compartidas por los módulos
 - `common`: utilidades comunes como la lectura de un csv usada tanto para la creación de reglas NLP (`core`) y para los repositorios de CSV (`enricher`)
 
-## Dependencias Core
+## Deploy
+
+### Server (Dev)
+
+Para hacer deploy la webapp es necesario ejecutar el módulo `server`:
+
+```bash
+./mvnw -pl server -am spring-boot:run
+```
+
+### Deploy Docker Local
+
+Para hacer deploy de la webapp es necesario ejecutar compose
+
+```bash
+docker compose up --build
+```
+
+El `compose` queda preparado para desarrollo local con:
+
+- `SPRING_AI_MODEL_CHAT=ollama`
+- Ollama local en Docker
+- `APP_AUTH_REGISTRATION_ENABLED=true`
+
+Para detener la webapp:
+
+```bash
+docker compose down
+```
+
+Para destruir el volumen creado, usar el flag `-v`
+
+```bash
+docker compose down -v
+```
+
+### Deploy Azure Cloud
+
+Para deploy en Azure no se usa el contenedor de Ollama. En ese entorno la app se configura con:
+
+- `SPRING_AI_MODEL_CHAT=openai`
+- endpoint OpenAI-compatible de `Ollama Cloud`
+- `APP_AUTH_REGISTRATION_ENABLED=false`
+
+El paso a paso utilizando Terraform se encuentra en `infra/terraform/azure-container-apps`
+
+## Dependencias 
+
+### Dependencias Core
 
 - #### jsoup
   - https://jsoup.org
@@ -38,7 +86,7 @@ Por el momento solo recomienda nombres de POIs. Se intentó pedir además las co
     - [X] Tokens Regex NER
     - [X] Tokens Regex
 
-## Dependencias Server
+### Dependencias Server
 
 - #### Spring Boot
   - https://spring.io/projects/spring-boot
@@ -55,7 +103,7 @@ Por el momento solo recomienda nombres de POIs. Se intentó pedir además las co
 - #### Flyway
   - https://flywaydb.org/
 
-## Dependencias Recommender
+### Dependencias Recommender
 
 - #### Spring AI
   - https://spring.io/projects/spring-ai
@@ -67,7 +115,7 @@ Por el momento solo recomienda nombres de POIs. Se intentó pedir además las co
 - #### gemma4:e4b
   - https://ai.google.dev/gemma/docs/core/model_card_4?hl=es-419
 
-## APIs Externas
+### APIs Externas
 
 - #### MediaWiki API
   - https://www.mediawiki.org/wiki/API:Action_API
@@ -77,7 +125,9 @@ Por el momento solo recomienda nombres de POIs. Se intentó pedir además las co
   - https://nominatim.org/release-docs/develop/api/Overview/
   - Para obtener las coordenadas de los POIs de las recomendaciones a partir de un nombre, ciudad y país
 
-### Ejecución Core
+## Tests Unitarios
+
+### Archivos EML necesarios
 
 Para copiar los archivos .eml necesarios del repositorio local DVC del dataset ejecutar el siguiente comando
 
@@ -89,43 +139,7 @@ dvc get ../dataset data/raw/flight_001.eml -o src/main/resources/mail/flight_001
 ./mvnw clean package
 ```
 
-### Docker
-
-Para hacer deploy de la webapp es necesario ejecutar compose
-
-```bash
-docker compose up --build
-```
-
-Para detener la webapp:
-
-```bash
-docker compose down
-```
-
-Para destruir el volumen creado, usar el flag `-v`
-
-```bash
-docker compose down -v
-```
-
-Para obtener recomendaciones más rápido se recomienda la ejecución local de Ollama y qwen2.5:1.5b.
-Si no cuenta con Ollama local se creará el contenedor de Docker necesario (pero usará sólo CPU y no GPU).
-No es necesario descargar manualmente el modelo, la primera ejecución de docker-compose lo hará.
-
-### Spring Boot
-
-Para hacer deploy la webapp es necesario ejecutar el módulo `server`:
-
-```bash
-./mvnw -pl server -am spring-boot:run
-```
-
-## Notas
-
-- Se realiza un "warmup" del pipeline NLP al inciar `server` para evitar que el primer procesamiento del usuario implique la inicialización del pipeline de Stanford NLP.
-
-## Test JUnit de recomendaciones con Ollama local
+### Test Ollama Local
 
 Para ejecutar el test `TripRecommendationServiceIntegrationTest` directamente desde IntelliJ es necesario tener Ollama corriendo en la máquina local, escuchando en `http://localhost:11434`.
 
@@ -153,3 +167,7 @@ La configuración del test requiere definir esta variable de entorno en la Run C
 ```bash
 RUN_OLLAMA_TESTS=true
 ```
+
+## Notas
+
+- Se realiza un "warmup" del pipeline NLP al inciar `server` para evitar que el primer procesamiento del usuario implique la inicialización del pipeline de Stanford NLP.

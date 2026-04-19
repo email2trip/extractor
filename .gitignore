@@ -16,3 +16,12 @@ target/
 /logs/
 /server/logs/
 *.log
+
+### Terraform ###
+**/.terraform/
+**/*.tfstate
+**/*.tfstate.*
+**/terraform.tfvars
+**/backend.azurerm.hcl
+**/backend_override.tf
+**/tfplan*

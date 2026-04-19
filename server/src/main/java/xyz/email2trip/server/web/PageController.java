@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.server.ResponseStatusException;
 import xyz.email2trip.api.Interest;
 import xyz.email2trip.api.TripSummaryResponse;
+import xyz.email2trip.server.config.AuthProperties;
 import xyz.email2trip.server.security.User;
 import xyz.email2trip.server.security.UserProfileService;
 import xyz.email2trip.server.service.TripApplicationService;
@@ -60,16 +61,23 @@ public class PageController {
             )
     );
 
+    private final AuthProperties authProperties;
     private final UserProfileService userProfileService;
     private final TripApplicationService tripApplicationService;
 
-    public PageController(UserProfileService userProfileService, TripApplicationService tripApplicationService) {
+    public PageController(
+            AuthProperties authProperties,
+            UserProfileService userProfileService,
+            TripApplicationService tripApplicationService
+    ) {
+        this.authProperties = authProperties;
         this.userProfileService = userProfileService;
         this.tripApplicationService = tripApplicationService;
     }
 
     @GetMapping({"/", "/login"})
-    public String homePage() {
+    public String homePage(Model model) {
+        model.addAttribute("registrationEnabled", authProperties.registrationEnabled());
         return "login";
     }
 
@@ -111,6 +119,9 @@ public class PageController {
 
     @GetMapping("/register")
     public String registerPage() {
+        if (!authProperties.registrationEnabled()) {
+            throw new ResponseStatusException(NOT_FOUND, "Registration is disabled.");
+        }
         return "register";
     }
 
