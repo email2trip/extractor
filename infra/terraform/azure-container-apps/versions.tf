@@ -1,18 +1,18 @@
 terraform {
-  required_version = ">= 1.5.0"
+  required_version = ">= 1.14.8"
 
   required_providers {
     azurerm = {
       source  = "hashicorp/azurerm"
-      version = "~> 4.26"
+      version = "~> 4.69"
     }
     azapi = {
       source  = "azure/azapi"
-      version = "~> 2.5"
+      version = "~> 2.9.0"
     }
     random = {
       source  = "hashicorp/random"
-      version = "~> 3.6"
+      version = "~> 3.8.1"
     }
   }
 }

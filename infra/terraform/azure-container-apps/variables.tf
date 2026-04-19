@@ -21,6 +21,30 @@ variable "environment" {
   default     = "demo"
 }
 
+variable "vnet_address_space" {
+  description = "Address space assigned to the virtual network that hosts Container Apps and PostgreSQL."
+  type        = list(string)
+  default     = ["10.42.0.0/16"]
+}
+
+variable "container_apps_subnet_address_prefixes" {
+  description = "Dedicated subnet used by the Azure Container Apps environment."
+  type        = list(string)
+  default     = ["10.42.0.0/27"]
+}
+
+variable "postgres_subnet_address_prefixes" {
+  description = "Dedicated delegated subnet used by PostgreSQL Flexible Server private access."
+  type        = list(string)
+  default     = ["10.42.0.32/27"]
+}
+
+variable "postgres_private_dns_zone_name" {
+  description = "Private DNS zone linked to the VNet for PostgreSQL Flexible Server private access."
+  type        = string
+  default     = "private.postgres.database.azure.com"
+}
+
 variable "app_port" {
   description = "Internal HTTP port exposed by the Spring Boot container."
   type        = number
@@ -146,6 +170,18 @@ variable "budget_amount" {
 
 variable "budget_contact_emails" {
   description = "Email addresses that receive budget alerts."
+  type        = list(string)
+  default     = []
+}
+
+variable "enable_metric_alerts" {
+  description = "Create Azure Monitor metric alerts for the container app and PostgreSQL."
+  type        = bool
+  default     = true
+}
+
+variable "alert_contact_emails" {
+  description = "Email addresses that receive Azure Monitor metric alerts. Defaults to budget_contact_emails when omitted."
   type        = list(string)
   default     = []
 }

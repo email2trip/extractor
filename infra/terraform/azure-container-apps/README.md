@@ -3,17 +3,20 @@
 ## Qué crea
 
 - Resource Group
+- Virtual Network con dos subnets dedicadas
 - Log Analytics Workspace
-- Azure Container Apps Environment
+- Azure Container Apps Environment integrado a la VNet
 - Azure Container App pública para la webapp Spring Boot
-- Azure Database for PostgreSQL Flexible Server
-- Database `extractor`
-- Firewall rule para permitir acceso desde servicios Azure al PostgreSQL
+- User Assigned Managed Identity para leer secretos
+- Azure Key Vault para secretos de runtime
+- Azure Database for PostgreSQL Flexible Server `extractor` con acceso privado
+- Private DNS Zone para PostgreSQL
+- Action Group y alertas métricas opcionales
 - Budget mensual del resource group con alertas
 
 ## Requisitos
 
-- Terraform `1.5+`
+- Terraform `1.14.8+`
 - Azure CLI autenticado con una suscripción válida
 - Docker
 - 1Password CLI (`op`)
@@ -52,6 +55,9 @@ az provider register --namespace Microsoft.Insights
 az provider register --namespace Microsoft.Storage
 az provider register --namespace Microsoft.Consumption
 az provider register --namespace Microsoft.DBforPostgreSQL
+az provider register --namespace Microsoft.Network
+az provider register --namespace Microsoft.KeyVault
+az provider register --namespace Microsoft.ManagedIdentity
 ```
 
 Se recomienda verificar cada uno de ellos así:
@@ -63,6 +69,9 @@ az provider show --namespace Microsoft.Insights --query registrationState -o tsv
 az provider show --namespace Microsoft.Storage --query registrationState -o tsv
 az provider show --namespace Microsoft.Consumption --query registrationState -o tsv
 az provider show --namespace Microsoft.DBforPostgreSQL --query registrationState -o tsv
+az provider show --namespace Microsoft.Network --query registrationState -o tsv
+az provider show --namespace Microsoft.KeyVault --query registrationState -o tsv
+az provider show --namespace Microsoft.ManagedIdentity --query registrationState -o tsv
 ```
 donde se espera a que devuelva `Registered`.
 
@@ -114,11 +123,13 @@ cd infra/terraform/azure-container-apps
 cp terraform.tfvars.example terraform.tfvars
 ```
 
-Completar el valor:
+Completar los valores:
 
 - `subscription_id`
+- `budget_contact_emails`
+- `alert_contact_emails`
 
-con lo indicado en el paso 1.
+con lo indicado en el paso 1 y con un mail donde se desea recibir alertas.
 
 Exportar los secretos de 1Password para Terraform:
 
@@ -214,16 +225,20 @@ terraform apply tfplan.apply
 Se debe obtener una salida como la siguiente:
 
 ```terminaloutput
-Apply complete! Resources: 9 added, 0 changed, 0 destroyed.
+Releasing state lock. This may take a few moments...
+
+Apply complete! Resources: 25 added, 0 changed, 0 destroyed.
 
 Outputs:
 
-app_url = "https://email2trip-demo-webapp.yellowhill-ce0bc98c.norwayeast.azurecontainerapps.io"
+app_url = "https://email2trip-demo-webapp.kindocean-864953fa.norwayeast.azurecontainerapps.io"
 budget_name = "email2trip-demo-budget"
 container_app_name = "email2trip-demo-webapp"
+key_vault_name = "kvemail2tripdemo2822ab"
 postgres_server_fqdn = "email2trip-demo-2822ab-psql.postgres.database.azure.com"
 postgres_server_name = "email2trip-demo-2822ab-psql"
 resource_group_name = "email2trip-demo-rg"
+virtual_network_name = "email2trip-demo-vnet"
 ```
 
 ## Instrucciones para destruir la infraestructura
@@ -235,14 +250,12 @@ terraform apply tfplan.destroy
 Se debe obtener una salida como la siguiente:
 
 ```terminaloutput
-Apply complete! Resources: 0 added, 0 changed, 9 destroyed.
+Apply complete! Resources: 0 added, 0 changed, 25 destroyed.
 ```
 
 ## Notas
 
 - La imagen es privada en Docker Hub, así que Azure Container Apps necesita `registry_username` y `registry_password` válidos.
-
-- PostgreSQL queda con acceso público habilitado y una firewall rule para servicios Azure. Esta versión prioriza simplicidad y costo sobre aislamiento de red.
 
 - Spring AI OpenAI necesita base URL y API key tanto en `spring.ai.openai.*` como en `spring.ai.openai.chat.*`. Se inyectan `spring.ai.openai.base-url` y `spring.ai.openai.api-key` a nivel general, no sólo en `spring.ai.openai.chat.*`.
 - En deploy local con  `docker compose` se usa Ollama local. En Azure la app corre con `SPRING_AI_MODEL_CHAT=openai` y apunta a `Ollama Cloud` mediante su endpoint OpenAI-compatible.
