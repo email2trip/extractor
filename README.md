@@ -168,6 +168,10 @@ La configuración del test requiere definir esta variable de entorno en la Run C
 RUN_OLLAMA_TESTS=true
 ```
 
+## Swagger
+
+Para acceder a la documentación autogenerada de la API web se puede acceder a la ruta `http://localhost:8080/swagger-ui/index.html#/`
+
 ## Notas
 
 - Se realiza un "warmup" del pipeline NLP al inciar `server` para evitar que el primer procesamiento del usuario implique la inicialización del pipeline de Stanford NLP.
