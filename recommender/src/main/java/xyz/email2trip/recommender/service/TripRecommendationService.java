@@ -164,7 +164,6 @@ public class TripRecommendationService {
         StringBuilder sanitized = new StringBuilder(response.length());
         boolean insideString = false;
         boolean escaping = false;
-        int openArrays = 0;
         boolean modified = false;
 
         for (int index = 0; index < response.length(); index++) {
@@ -189,15 +188,11 @@ public class TripRecommendationService {
             }
 
             if (!insideString) {
-                if (current == '[') {
-                    openArrays++;
-                } else if (current == ']') {
-                    if (openArrays > 0) {
-                        openArrays--;
-                    }
-                } else if (current == ')' && openArrays > 0) {
+                if (current == '(') {
+                    current = '[';
+                    modified = true;
+                } else if (current == ')') {
                     current = ']';
-                    openArrays--;
                     modified = true;
                 }
             }

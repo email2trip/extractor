@@ -7,11 +7,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 public class AirportRepository extends AbstractCsvLookupRepository<AirportLookupRecord> {
 
@@ -88,7 +84,11 @@ public class AirportRepository extends AbstractCsvLookupRepository<AirportLookup
         if (normalized == null) {
             return null;
         }
-        return Double.parseDouble(normalized);
+        try {
+            return Double.parseDouble(normalized);
+        } catch (NumberFormatException ex) {
+            return null;
+        }
     }
 
     private static String countryName(String countryCode) {

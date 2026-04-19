@@ -26,7 +26,7 @@ public class ApiExceptionHandler {
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<ProblemDetail> handleInvalidJson(HttpMessageNotReadableException exception) {
+    public ResponseEntity<ProblemDetail> handleInvalidJson() {
         return problem(HttpStatus.BAD_REQUEST, "Malformed JSON request body.", "Invalid request");
     }
 
