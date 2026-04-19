@@ -30,6 +30,7 @@
 
     <properties>
         <maven.compiler.release>25</maven.compiler.release>
+        <maven.compiler.parameters>true</maven.compiler.parameters>
 
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
@@ -42,6 +43,8 @@
         <stanford-corenlp.version>4.5.10</stanford-corenlp.version>
         <jackson.version>3.1.2</jackson.version>
         <spring-ai.version>2.0.0-M3</spring-ai.version>
+        <springdoc.version>3.0.3</springdoc.version>
+        <swagger.version>2.2.47</swagger.version>
         <antlr4.version>4.13.2</antlr4.version>
 
         <maven.enforcer.version>3.6.2</maven.enforcer.version>
@@ -87,6 +90,11 @@
                 <groupId>org.jsoup</groupId>
                 <artifactId>jsoup</artifactId>
                 <version>${jsoup.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.swagger.core.v3</groupId>
+                <artifactId>swagger-annotations-jakarta</artifactId>
+                <version>${swagger.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.simplejavamail</groupId>
