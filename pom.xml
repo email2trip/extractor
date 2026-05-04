@@ -44,7 +44,7 @@
         <jackson.version>3.1.2</jackson.version>
         <spring-ai.version>2.0.0-M3</spring-ai.version>
         <springdoc.version>3.0.3</springdoc.version>
-        <swagger.version>2.2.47</swagger.version>
+        <swagger.version>2.2.49</swagger.version>
         <antlr4.version>4.13.2</antlr4.version>
 
         <maven.enforcer.version>3.6.2</maven.enforcer.version>
