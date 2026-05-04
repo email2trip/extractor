@@ -6,6 +6,10 @@ import java.util.List;
 public class CsvLineParser {
 
     public static List<String> parse(String line) {
+        return parse(line, ',');
+    }
+
+    public static List<String> parse(String line, char separator) {
         List<String> values = new ArrayList<>();
         StringBuilder currentValue = new StringBuilder();
         boolean inQuotes = false;
@@ -20,7 +24,7 @@ public class CsvLineParser {
                 }
                 continue;
             }
-            if (currentChar == ',' && !inQuotes) {
+            if (currentChar == separator && !inQuotes) {
                 values.add(currentValue.toString());
                 currentValue.setLength(0);
                 continue;

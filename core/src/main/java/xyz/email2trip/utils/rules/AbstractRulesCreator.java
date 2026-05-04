@@ -49,6 +49,10 @@ public abstract class AbstractRulesCreator {
         return true;
     }
 
+    protected char csvSeparator() {
+        return ',';
+    }
+
     protected Map<String, Integer> resolveColumnIndexes(List<String> firstRowColumns) {
         return mapHeaders(firstRowColumns);
     }
@@ -70,7 +74,7 @@ public abstract class AbstractRulesCreator {
             if (firstLine == null || firstLine.isBlank()) {
                 throw new IllegalArgumentException("CSV dataset is empty: " + csvPath);
             }
-            List<String> firstRowColumns = CsvLineParser.parse(firstLine);
+            List<String> firstRowColumns = CsvLineParser.parse(firstLine, csvSeparator());
             Map<String, Integer> columnIndexes = resolveColumnIndexes(firstRowColumns);
             Set<String> rules = new HashSet<>();
             if (!hasHeaderRow() && includeRow(firstRowColumns, columnIndexes)) {
@@ -81,7 +85,7 @@ public abstract class AbstractRulesCreator {
                 if (line.isBlank()) {
                     continue;
                 }
-                List<String> columns = CsvLineParser.parse(line);
+                List<String> columns = CsvLineParser.parse(line, csvSeparator());
                 if (includeRow(columns, columnIndexes)) {
                     rules.addAll(mapRuleValues(columns, columnIndexes));
                 }
