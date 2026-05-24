@@ -39,22 +39,52 @@
                             <i class="bi bi-envelope-fill text-primary"></i>
                             <span>New Trip</span>
                         </h1>
-                        <p class="lead text-secondary mb-0">Upload an <code>.eml</code> file to create a trip and obtain recommendations.</p>
+                        <p class="lead text-secondary mb-0">Upload a flight <code>.eml</code> file to create a trip and obtain recommendations.</p>
                     </div>
-                    <form id="file-form" class="row g-3 align-items-end">
+                    <form class="row g-3 align-items-end trip-upload-form" data-trip-type="flight">
                         <div class="col-12">
-                            <label for="mail-file" class="form-label fw-semibold">Email file</label>
-                            <input id="mail-file" name="file" type="file" accept=".eml,message/rfc822" class="form-control form-control-lg">
+                            <label for="flight-mail-file" class="form-label fw-semibold">Email file</label>
+                            <input id="flight-mail-file" name="file" type="file" accept=".eml,message/rfc822" class="form-control form-control-lg">
                         </div>
                         <div class="col-12 col-lg-auto">
-                            <button id="create-trip-button" type="submit" class="btn btn-primary btn-lg px-4">
-                                <span id="create-trip-spinner" class="spinner-border spinner-border-sm me-2 d-none" aria-hidden="true"></span>
+                            <button type="submit" class="btn btn-primary btn-lg px-4 create-trip-button">
+                                <span class="spinner-border spinner-border-sm me-2 d-none create-trip-spinner" aria-hidden="true"></span>
                                 <i class="bi bi-cloud-arrow-up me-2"></i>
-                                <span id="create-trip-label">Create Trip</span>
+                                <span class="create-trip-label">Create Trip</span>
                             </button>
                         </div>
                         <div class="col-12">
-                            <div id="status" class="alert alert-secondary mb-0" role="status">
+                            <div class="alert alert-secondary mb-0 upload-status" role="status">
+                                Waiting for upload.
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <section class="card shadow-sm trip-shell mt-4">
+                <div class="card-body p-4 p-lg-5">
+                    <div class="mb-4">
+                        <h1 class="h1 mb-3 d-flex align-items-center gap-2">
+                            <i class="bi bi-train-front-fill text-primary"></i>
+                            <span>New Trip</span>
+                        </h1>
+                        <p class="lead text-secondary mb-0">Upload a train <code>.eml</code> file to create a trip.</p>
+                    </div>
+                    <form class="row g-3 align-items-end trip-upload-form" data-trip-type="train">
+                        <div class="col-12">
+                            <label for="train-mail-file" class="form-label fw-semibold">Email file</label>
+                            <input id="train-mail-file" name="file" type="file" accept=".eml,message/rfc822" class="form-control form-control-lg">
+                        </div>
+                        <div class="col-12 col-lg-auto">
+                            <button type="submit" class="btn btn-primary btn-lg px-4 create-trip-button">
+                                <span class="spinner-border spinner-border-sm me-2 d-none create-trip-spinner" aria-hidden="true"></span>
+                                <i class="bi bi-cloud-arrow-up me-2"></i>
+                                <span class="create-trip-label">Create Trip</span>
+                            </button>
+                        </div>
+                        <div class="col-12">
+                            <div class="alert alert-secondary mb-0 upload-status" role="status">
                                 Waiting for upload.
                             </div>
                         </div>

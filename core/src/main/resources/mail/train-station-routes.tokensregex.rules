@@ -1,0 +1,23 @@
+# https://stanfordnlp.github.io/CoreNLP/tokensregex.html
+ner = { type: "CLASS", value: "edu.stanford.nlp.ling.CoreAnnotations$NamedEntityTagAnnotation" }
+
+# Para los nombres de las estaciones necesitamos incluir el sufijo correspondiente dependiendo el idioma
+# MS Main Station visto en RegioJet por
+# Hbf para Austria/Alemania
+# Hl.n. para República Checa (hlavní nádrazí)
+# los mismos que utilizamos para EUTrainStationAliasRulesCreator
+{
+  ruleType: "tokens",
+  pattern: (([{ner:"TRAIN_STATION"}] [{word:/,/}] [{word:/(Hbf|MS|[Hh]l[.]?n[.]?)/}]+) ),
+  action: Annotate($1, ner, "TRAIN_STATION"),
+  result: "TRAIN_STATION"
+}
+
+# RegioJet indica en una columna Connection la ruta entre ciudades y eso confunde con los nombres reales
+# de las estaciones (por ejemplo Budapest → Vienna en vez Budapest, Kelenföld y Vienna, Hbf)
+{
+  ruleType: "tokens",
+  pattern: ([{word:/[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿ.'-]*/}]+ [] [{word:/[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿ.'-]*/}]+ [{word:/[(]/}] [{word:/RJ/}]),
+  action: Annotate($0, ner, "TRAIN_CONNECTION"),
+  result: "TRAIN_CONNECTION"
+}

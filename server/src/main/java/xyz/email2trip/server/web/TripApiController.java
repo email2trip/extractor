@@ -24,8 +24,12 @@ public class TripApiController {
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-    public TripCreationResponse createTrip(@RequestParam("file") MultipartFile file, Principal principal) throws IOException {
-        return tripApplicationService.createTrip(principal.getName(), file);
+    public TripCreationResponse createTrip(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(name = "type", defaultValue = "flight") String type,
+            Principal principal
+    ) throws IOException {
+        return tripApplicationService.createTrip(principal.getName(), file, type);
     }
 
     @GetMapping(path = "/{tripId}",

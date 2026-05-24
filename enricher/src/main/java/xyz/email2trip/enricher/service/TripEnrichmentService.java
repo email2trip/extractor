@@ -3,12 +3,17 @@ package xyz.email2trip.enricher.service;
 import xyz.email2trip.api.AirlineDetails;
 import xyz.email2trip.api.AirportDetails;
 import xyz.email2trip.api.EnrichedFlightSegment;
+import xyz.email2trip.api.EnrichedTrainSegment;
+import xyz.email2trip.api.TrainTripEnrichment;
 import xyz.email2trip.api.TripEnrichment;
 import xyz.email2trip.enricher.model.AirlineLookupRecord;
 import xyz.email2trip.enricher.model.AirportLookupRecord;
+import xyz.email2trip.enricher.model.TrainStopLookupRecord;
 import xyz.email2trip.enricher.repository.AirlineRepository;
 import xyz.email2trip.enricher.repository.AirportRepository;
+import xyz.email2trip.enricher.repository.TrainStopRepository;
 import xyz.email2trip.model.FlightExtractionResult;
+import xyz.email2trip.model.TrainExtractionResult;
 
 import java.util.List;
 import java.util.Locale;
@@ -18,10 +23,15 @@ public class TripEnrichmentService {
 
     private final AirportRepository airportRepository;
     private final AirlineRepository airlineRepository;
+    private final TrainStopRepository trainStopRepository;
 
-    public TripEnrichmentService(AirportRepository airportRepository, AirlineRepository airlineRepository) {
+    public TripEnrichmentService(
+            AirportRepository airportRepository,
+            AirlineRepository airlineRepository,
+            TrainStopRepository trainStopRepository) {
         this.airportRepository = airportRepository;
         this.airlineRepository = airlineRepository;
+        this.trainStopRepository = trainStopRepository;
     }
 
     public TripEnrichment enrich(FlightExtractionResult extraction) {
@@ -32,6 +42,16 @@ public class TripEnrichmentService {
                 .map(this::enrichSegment)
                 .toList();
         return new TripEnrichment(segments);
+    }
+
+    public TrainTripEnrichment enrich(TrainExtractionResult extraction) {
+        if (extraction == null || extraction.segments() == null || extraction.segments().isEmpty()) {
+            return new TrainTripEnrichment(List.of());
+        }
+        List<EnrichedTrainSegment> segments = extraction.segments().stream()
+                .map(this::enrichTrainSegment)
+                .toList();
+        return new TrainTripEnrichment(segments);
     }
 
     private EnrichedFlightSegment enrichSegment(FlightExtractionResult.FlightSegment segment) {
@@ -57,6 +77,21 @@ public class TripEnrichmentService {
             return Optional.empty();
         }
         return airlineRepository.findByCode(normalizedFlightNumber.substring(0, 2));
+    }
+
+    private EnrichedTrainSegment enrichTrainSegment(TrainExtractionResult.TrainSegment segment) {
+        TrainStopLookupRecord origin = trainStopRepository.findByName(segment.originStation()).orElse(null);
+        TrainStopLookupRecord destination = trainStopRepository.findByName(segment.destinationStation()).orElse(null);
+        return new EnrichedTrainSegment(
+                origin == null ? segment.originStation() : origin.name(),
+                origin == null ? null : origin.latitude(),
+                origin == null ? null : origin.longitude(),
+                destination == null ? segment.destinationStation() : destination.name(),
+                destination == null ? null : destination.latitude(),
+                destination == null ? null : destination.longitude(),
+                segment.departureDate(),
+                segment.departureTime()
+        );
     }
 
     private static String normalizeFlightNumber(String flightNumber) {

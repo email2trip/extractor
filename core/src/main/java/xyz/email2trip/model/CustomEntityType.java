@@ -11,7 +11,8 @@ public enum CustomEntityType {
 	FLIGHT_SEGMENT_MARKER(""),
 	AIRPORT_NAME("✅"), // Por ahora las identificamos para que no sean falsos positivos de PERSON
 	AIRLINE_NAME("✅"),
-	TRAIN_STATION("🚉");
+	TRAIN_STATION("🚉"),
+	TRAIN_CONNECTION("🔗");
 
 	private final String display;
 

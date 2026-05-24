@@ -1,0 +1,34 @@
+# https://stanfordnlp.github.io/CoreNLP/tokensregex.html
+ner = { type: "CLASS", value: "edu.stanford.nlp.ling.CoreAnnotations$NamedEntityTagAnnotation" }
+
+# VIA Rail indica el pasajero en "PASSENGER: Name, Adult" en el boarding pass
+{
+  ruleType: "tokens",
+  pattern: ([{word:/Passenger/}] [{word:/:/}]? (([{word:/[A-Z][A-Za-z'.-]*/}] [{word:/[A-Z][A-Za-z'.-]*/}] [{word:/[A-Z][A-Za-z'.-]*/}]? [{word:/[A-Z][A-Za-z'.-]*/}]?) [{word:/,/}]? [{word:/Adult/}])),
+  action: Annotate($2, ner, "PERSON"),
+  result: "PERSON"
+}
+
+# VIA Rail indica el pasajero en "Booking Confirmation: ABC123 PASSENGER IMPORTANT" en el booking confirmation
+{
+  ruleType: "tokens",
+  pattern: ([{word:/Booking/}] [{word:/Confirmation/}] [{word:/:/}] [{word:/[A-Z0-9]{6}/}] (([{word:/[A-Z][A-Z'.-]*/}] [{word:/[A-Z][A-Z'.-]*/}] [{word:/[A-Z][A-Z'.-]*/}]? [{word:/[A-Z][A-Z'.-]*/}]?)) [{word:/Important/}]),
+  action: Annotate($2, ner, "PERSON"),
+  result: "PERSON"
+}
+
+# DB indica el pasajero en saludos como "Good evening Prof. PASSENGER".
+{
+  ruleType: "tokens",
+  pattern: ([{word:/Good/}] [{word:/Morning|Afternoon|Evening/}] [{word:/.+\\./}]? (([{word:/[A-Z][A-Za-z'.-]*/}] [{word:/[A-Z][A-Za-z'.-]*/}] [{word:/[A-Z][A-Za-z'.-]*/}]? [{word:/[A-Z][A-Za-z'.-]*/}]?)) [{word:/,/}]?),
+  action: Annotate($2, ner, "PERSON"),
+  result: "PERSON"
+}
+
+# ÖBB Nightjet indica el pasajero en "PASSENGER Car number".
+{
+  ruleType: "tokens",
+  pattern: ((([{word:/[A-Z][A-Z'.-]*/}] [{word:/[A-Z][A-Z'.-]*/}] [{word:/[A-Z][A-Z'.-]*/}]? [{word:/[A-Z][A-Z'.-]*/}]?)) [{word:/Car/}] [{word:/Number/}]),
+  action: Annotate($1, ner, "PERSON"),
+  result: "PERSON"
+}

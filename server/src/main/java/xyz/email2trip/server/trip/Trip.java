@@ -34,6 +34,9 @@ public class Trip {
     @Column(nullable = false)
     private String name;
 
+    @Column(name = "trip_type", nullable = false)
+    private String tripType;
+
     private String passenger;
 
     private String pnr;
@@ -63,6 +66,7 @@ public class Trip {
 
     public Trip(
             User user,
+            String tripType,
             String name,
             String passenger,
             String pnr,
@@ -72,6 +76,7 @@ public class Trip {
             String finalDestinationCountry
     ) {
         this.user = user;
+        this.tripType = tripType;
         this.name = name;
         this.passenger = passenger;
         this.pnr = pnr;
@@ -91,6 +96,10 @@ public class Trip {
 
     public String getName() {
         return name;
+    }
+
+    public String getTripType() {
+        return tripType;
     }
 
     public void rename(String updatedName) {

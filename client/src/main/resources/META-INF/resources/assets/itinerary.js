@@ -26,11 +26,19 @@ function escapeAttribute(value) {
 }
 
 function normalizeSegments(payload) {
+  if (payload?.tripType === "train") {
+    const segments = payload?.trainExtraction?.segments;
+    return Array.isArray(segments) ? [...segments] : [];
+  }
   const segments = payload?.extraction?.segments;
   return Array.isArray(segments) ? [...segments] : [];
 }
 
 function normalizeEnrichedSegments(payload) {
+  if (payload?.tripType === "train") {
+    const segments = payload?.trainEnrichment?.segments;
+    return Array.isArray(segments) ? [...segments] : [];
+  }
   const segments = payload?.enrichment?.segments;
   return Array.isArray(segments) ? [...segments] : [];
 }
@@ -58,12 +66,28 @@ function countryFlagEmoji(countryCode) {
 }
 
 function segmentSortKey(segment) {
+  if (segment.originStation || segment.destinationStation) {
+    return [
+      segment.originStation || "",
+      segment.destinationStation || "",
+      segment.departureDate || "",
+      segment.departureTime || ""
+    ].join("|");
+  }
   return [
     segment.flightNumber || "",
     airportCode(segment.departureAirport),
     airportCode(segment.arrivalAirport),
     segment.departureDate || "",
     segment.departureTime || ""
+  ].join("|");
+}
+
+function segmentChronologicalSortKey(segment) {
+  return [
+    segment.departureDate || "",
+    segment.departureTime || "",
+    segmentSortKey(segment)
   ].join("|");
 }
 
@@ -92,6 +116,19 @@ function airportMetaLine(airport) {
   `;
 }
 
+function stationMetaLine(enrichment, prefix) {
+  const latitude = enrichment?.[`${prefix}Latitude`];
+  const longitude = enrichment?.[`${prefix}Longitude`];
+  if (latitude == null || longitude == null) {
+    return "";
+  }
+  return `
+    <div class="small text-secondary mt-2">
+      <div>${escapeHtml(Number(latitude).toFixed(5))}, ${escapeHtml(Number(longitude).toFixed(5))}</div>
+    </div>
+  `;
+}
+
 function airlineMetaLine(airline) {
   if (!airline?.name) {
     return "";
@@ -101,6 +138,24 @@ function airlineMetaLine(airline) {
 }
 
 function mapPreviewData(elementId, enrichment) {
+  if (enrichment?.originLatitude != null
+    && enrichment?.originLongitude != null
+    && enrichment?.destinationLatitude != null
+    && enrichment?.destinationLongitude != null) {
+    return {
+      elementId,
+      originStation: {
+        name: enrichment.originStation,
+        latitude: enrichment.originLatitude,
+        longitude: enrichment.originLongitude
+      },
+      destinationStation: {
+        name: enrichment.destinationStation,
+        latitude: enrichment.destinationLatitude,
+        longitude: enrichment.destinationLongitude
+      }
+    };
+  }
   if (!enrichment?.departureAirport || !enrichment?.arrivalAirport) {
     return null;
   }
@@ -109,6 +164,66 @@ function mapPreviewData(elementId, enrichment) {
     departureAirport: enrichment.departureAirport,
     arrivalAirport: enrichment.arrivalAirport
   };
+}
+
+function renderTrainSegment(segment, enrichment, index, mapElementId, initialMapMessage) {
+  return `
+    <article class="card border trip-shell">
+      <div class="card-body p-2">
+        <div class="segment-map-card">
+          <div id="${mapElementId}" class="segment-map-canvas d-flex align-items-center justify-content-center text-center text-secondary small p-3">
+            ${escapeHtml(initialMapMessage)}
+          </div>
+          <div class="segment-overlay">
+            <div class="mb-3">
+              <div class="segment-header-line mb-2">
+                <span class="segment-header-item text-uppercase small">
+                  <i class="bi bi-signpost-2 text-primary"></i>
+                  <span>Seg ${index + 1}</span>
+                </span>
+                <span class="segment-header-item">
+                  <i class="bi bi-train-front"></i>
+                  <span>Train</span>
+                </span>
+              </div>
+            </div>
+            <div class="segment-overlay-grid">
+              <div class="segment-meta-card">
+                <div class="text-secondary small text-uppercase mb-2 d-flex align-items-center gap-2">
+                  <i class="bi bi-arrow-up-right-circle-fill text-primary"></i>
+                  <span>Origin station</span>
+                </div>
+                <div class="fs-4 fw-semibold">${escapeHtml(segment.originStation || "-")}</div>
+                ${stationMetaLine(enrichment, "origin")}
+              </div>
+              <div class="segment-meta-card">
+                <div class="text-secondary small text-uppercase mb-2 d-flex align-items-center gap-2">
+                  <i class="bi bi-arrow-down-right-circle-fill text-primary"></i>
+                  <span>Destination station</span>
+                </div>
+                <div class="fs-4 fw-semibold">${escapeHtml(segment.destinationStation || "-")}</div>
+                ${stationMetaLine(enrichment, "destination")}
+              </div>
+              <div class="segment-meta-card">
+                <div class="text-secondary small text-uppercase mb-2 d-flex align-items-center gap-2">
+                  <i class="bi bi-calendar-date-fill text-primary"></i>
+                  <span>Departure date</span>
+                </div>
+                <div class="fs-5 fw-semibold">${escapeHtml(formatDepartureDate(segment.departureDate))}</div>
+              </div>
+              <div class="segment-meta-card">
+                <div class="text-secondary small text-uppercase mb-2 d-flex align-items-center gap-2">
+                  <i class="bi bi-clock-fill text-primary"></i>
+                  <span>Departure time</span>
+                </div>
+                <div class="fs-5 fw-semibold">${escapeHtml(segment.departureTime || "-")}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+  `;
 }
 
 function airportUsefulLinks(enrichment) {
@@ -162,7 +277,7 @@ function formatDepartureDate(value) {
 function renderItinerary(payload, elements) {
   const { summary, emptyState, container } = elements;
   const segments = normalizeSegments(payload).sort((left, right) =>
-    segmentSortKey(left).localeCompare(segmentSortKey(right))
+    segmentChronologicalSortKey(left).localeCompare(segmentChronologicalSortKey(right))
   );
   const enrichmentsBySegmentKey = enrichmentBySegmentKey(payload);
 
@@ -175,19 +290,21 @@ function renderItinerary(payload, elements) {
   }
 
   const passenger = payload?.extraction?.passenger;
-  const pnr = payload?.extraction?.pnr;
+  const isTrainTrip = payload?.tripType === "train";
   const summaryCards = [
     {
       label: "Passenger",
-      value: passenger || "-",
+      value: (isTrainTrip ? payload?.trainExtraction?.passenger : passenger) || "-",
       icon: "bi-person-fill"
-    },
-    {
-      label: "PNR",
-      value: pnr || "-",
-      icon: "bi-ticket-perforated-fill"
     }
   ];
+  if (!isTrainTrip) {
+    summaryCards.push({
+      label: "PNR",
+      value: payload?.extraction?.pnr || "-",
+      icon: "bi-ticket-perforated-fill"
+    });
+  }
 
   summary.innerHTML = summaryCards.map((item) => `
     <div class="col-12 col-md-6">
@@ -212,6 +329,9 @@ function renderItinerary(payload, elements) {
     const initialMapMessage = mapData ? "Loading map..." : "Map unavailable for this segment.";
     if (mapData) {
       segmentMaps.push(mapData);
+    }
+    if (isTrainTrip) {
+      return renderTrainSegment(segment, enrichment, index, mapElementId, initialMapMessage);
     }
     return `
       <article class="card border trip-shell">

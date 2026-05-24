@@ -4,6 +4,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import xyz.email2trip.enricher.repository.AirlineRepository;
 import xyz.email2trip.enricher.repository.AirportRepository;
+import xyz.email2trip.enricher.repository.TrainStopRepository;
 import xyz.email2trip.enricher.service.TripEnrichmentService;
 
 import java.io.IOException;
@@ -22,11 +23,17 @@ public class EnrichmentConfiguration {
     }
 
     @Bean
+    TrainStopRepository trainStopRepository() throws IOException {
+        return TrainStopRepository.loadFromClasspath();
+    }
+
+    @Bean
     TripEnrichmentService tripEnrichmentService(
             AirportRepository airportRepository,
-            AirlineRepository airlineRepository
+            AirlineRepository airlineRepository,
+            TrainStopRepository trainStopRepository
     ) {
-        return new TripEnrichmentService(airportRepository, airlineRepository);
+        return new TripEnrichmentService(airportRepository, airlineRepository, trainStopRepository);
     }
 
 }

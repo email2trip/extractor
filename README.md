@@ -30,6 +30,7 @@ Para hacer deploy la webapp es necesario ejecutar el módulo `server`:
 Para hacer deploy de la webapp es necesario ejecutar compose
 
 ```bash
+docker compose build --no-cache webapp
 docker compose up --build
 ```
 

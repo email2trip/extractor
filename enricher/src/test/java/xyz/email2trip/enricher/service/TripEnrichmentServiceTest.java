@@ -3,10 +3,14 @@ package xyz.email2trip.enricher.service;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import xyz.email2trip.api.EnrichedFlightSegment;
+import xyz.email2trip.api.EnrichedTrainSegment;
+import xyz.email2trip.api.TrainTripEnrichment;
 import xyz.email2trip.api.TripEnrichment;
 import xyz.email2trip.enricher.repository.AirlineRepository;
 import xyz.email2trip.enricher.repository.AirportRepository;
+import xyz.email2trip.enricher.repository.TrainStopRepository;
 import xyz.email2trip.model.FlightExtractionResult;
+import xyz.email2trip.model.TrainExtractionResult;
 
 import java.util.List;
 import java.util.Set;
@@ -22,7 +26,8 @@ class TripEnrichmentServiceTest {
     void setUp() throws Exception {
         service = new TripEnrichmentService(
                 AirportRepository.loadFromClasspath(),
-                AirlineRepository.loadFromClasspath()
+                AirlineRepository.loadFromClasspath(),
+                TrainStopRepository.loadFromClasspath()
         );
     }
 
@@ -61,6 +66,36 @@ class TripEnrichmentServiceTest {
         assertEquals("AC", secondSegment.airline().code());
         assertNotNull(secondSegment.arrivalAirport().latitude());
         assertNotNull(secondSegment.arrivalAirport().longitude());
+    }
+
+    @Test
+    void shouldEnrichTrainSegmentsWithStopCoordinates() {
+        TrainExtractionResult extraction = new TrainExtractionResult(
+                null,
+                null,
+                List.of(new TrainExtractionResult.TrainSegment(
+                        null,
+                        "EDMONTON",
+                        "VANCOUVER",
+                        "2016-08-23",
+                        "07:37",
+                        null,
+                        null)),
+                new TrainExtractionResult.RawTrainExtraction(Set.of(), Set.of("EDMONTON", "VANCOUVER"))
+        );
+
+        TrainTripEnrichment enrichment = service.enrich(extraction);
+
+        assertEquals(1, enrichment.segments().size());
+        EnrichedTrainSegment segment = enrichment.segments().getFirst();
+        assertEquals("Edmonton", segment.originStation());
+        assertNotNull(segment.originLatitude());
+        assertNotNull(segment.originLongitude());
+        assertEquals("Vancouver", segment.destinationStation());
+        assertNotNull(segment.destinationLatitude());
+        assertNotNull(segment.destinationLongitude());
+        assertEquals("2016-08-23", segment.departureDate());
+        assertEquals("07:37", segment.departureTime());
     }
 
 }

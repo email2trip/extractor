@@ -43,20 +43,24 @@ public class TrainPipeline {
 	}
 
 	private static void logTrainEntities(CoreDocument doc) {
+		if (!LOGGER.isDebugEnabled()) {
+			return;
+		}
 		for (CoreEntityMention em : doc.entityMentions()) {
 			try {
 				CustomEntityType customEntityType = CustomEntityType.valueOf(em.entityType());
 				switch (customEntityType) {
 					case TRAIN_STATION:
-						LOGGER.info("{}\tEntity:\t{}\t{}", customEntityType.getDisplay(), em.text(), em.entityType());
+					case PERSON:
+						LOGGER.debug("{}\tEntity:\t{}\t{}", customEntityType.getDisplay(), em.text(), em.entityType());
 						break;
 					case DATE:
 					case TIME:
 						String normalizedTemporalValue = normalizedTemporalValue(em);
 						if (normalizedTemporalValue == null) {
-							LOGGER.info("X\tEntity:\t{}\t{}", em.text(), em.entityType());
+							LOGGER.debug("X\tEntity:\t{}\t{}", em.text(), em.entityType());
 						} else {
-							LOGGER.info("{} {}\tEntity:\t{}\t{}",
+							LOGGER.debug("{} {}\tEntity:\t{}\t{}",
 									customEntityType.getDisplay(), normalizedTemporalValue, em.text(), em.entityType());
 						}
 						break;

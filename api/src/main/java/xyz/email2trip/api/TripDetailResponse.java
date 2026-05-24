@@ -4,6 +4,7 @@ import java.util.List;
 
 public record TripDetailResponse(
         Long id,
+        TripType tripType,
         String name,
         String startDate,
         String endDate,

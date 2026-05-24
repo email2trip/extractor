@@ -12,7 +12,9 @@ import jakarta.persistence.Table;
 import xyz.email2trip.api.AirlineDetails;
 import xyz.email2trip.api.AirportDetails;
 import xyz.email2trip.api.EnrichedFlightSegment;
+import xyz.email2trip.api.EnrichedTrainSegment;
 import xyz.email2trip.model.FlightExtractionResult;
+import xyz.email2trip.model.TrainExtractionResult;
 
 @Entity
 @Table(name = "trip_segment")
@@ -107,6 +109,24 @@ public class TripSegment {
     @Column(name = "airline_country_code")
     private String airlineCountryCode;
 
+    @Column(name = "origin_station")
+    private String originStation;
+
+    @Column(name = "origin_latitude")
+    private Double originLatitude;
+
+    @Column(name = "origin_longitude")
+    private Double originLongitude;
+
+    @Column(name = "destination_station")
+    private String destinationStation;
+
+    @Column(name = "destination_latitude")
+    private Double destinationLatitude;
+
+    @Column(name = "destination_longitude")
+    private Double destinationLongitude;
+
     protected TripSegment() {
     }
 
@@ -118,6 +138,18 @@ public class TripSegment {
         assignDepartureAirport(segment.departureAirport());
         assignArrivalAirport(segment.arrivalAirport());
         assignAirline(segment.airline());
+    }
+
+    public TripSegment(int position, EnrichedTrainSegment segment) {
+        this.position = position;
+        this.departureDate = segment.departureDate();
+        this.departureTime = segment.departureTime();
+        this.originStation = segment.originStation();
+        this.originLatitude = segment.originLatitude();
+        this.originLongitude = segment.originLongitude();
+        this.destinationStation = segment.destinationStation();
+        this.destinationLatitude = segment.destinationLatitude();
+        this.destinationLongitude = segment.destinationLongitude();
     }
 
     void attachToTrip(Trip trip) {
@@ -147,6 +179,18 @@ public class TripSegment {
                 arrivalAirportCode,
                 departureDate,
                 departureTime
+        );
+    }
+
+    public TrainExtractionResult.TrainSegment toTrainExtractionSegment() {
+        return new TrainExtractionResult.TrainSegment(
+                null,
+                originStation,
+                destinationStation,
+                departureDate,
+                departureTime,
+                null,
+                null
         );
     }
 
@@ -184,6 +228,19 @@ public class TripSegment {
                         airlineCountry,
                         airlineCountryCode
                 )
+        );
+    }
+
+    public EnrichedTrainSegment toEnrichedTrainSegment() {
+        return new EnrichedTrainSegment(
+                originStation,
+                originLatitude,
+                originLongitude,
+                destinationStation,
+                destinationLatitude,
+                destinationLongitude,
+                departureDate,
+                departureTime
         );
     }
 

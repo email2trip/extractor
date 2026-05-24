@@ -49,6 +49,13 @@ function segmentCoordinate(airport) {
   return [airport.latitude, airport.longitude];
 }
 
+function stationCoordinate(station) {
+  if (!station || station.latitude == null || station.longitude == null) {
+    return null;
+  }
+  return [station.latitude, station.longitude];
+}
+
 function fitMapToSegment(map, departureCoordinate, arrivalCoordinate, container) {
   const leftOverlayWidth = overlayPaddingLeft(container);
   map.fitBounds([departureCoordinate, arrivalCoordinate], {
@@ -78,6 +85,19 @@ function airportPinIcon(color) {
     html: `
       <div class="airport-pin" style="background:${color}">
         <i class="bi bi-airplane-fill"></i>
+      </div>
+    `,
+    iconSize: [28, 28],
+    iconAnchor: [14, 14]
+  });
+}
+
+function stationPinIcon(color) {
+  return L.divIcon({
+    className: "",
+    html: `
+      <div class="airport-pin" style="background:${color}">
+        <i class="bi bi-train-front-fill"></i>
       </div>
     `,
     iconSize: [28, 28],
@@ -136,8 +156,13 @@ function renderSegmentMap(segment) {
     return;
   }
 
-  const departureCoordinate = segmentCoordinate(segment.departureAirport);
-  const arrivalCoordinate = segmentCoordinate(segment.arrivalAirport);
+  const isTrainSegment = segment.originStation && segment.destinationStation;
+  const departureCoordinate = isTrainSegment
+    ? stationCoordinate(segment.originStation)
+    : segmentCoordinate(segment.departureAirport);
+  const arrivalCoordinate = isTrainSegment
+    ? stationCoordinate(segment.destinationStation)
+    : segmentCoordinate(segment.arrivalAirport);
   if (!departureCoordinate || !arrivalCoordinate) {
     renderMapFallback(segment.elementId, "Map unavailable for this segment.");
     return;
@@ -159,18 +184,22 @@ function renderSegmentMap(segment) {
   L.control.zoom({ position: "topright" }).addTo(map);
 
   const departureMarker = L.marker(departureCoordinate, {
-    icon: airportPinIcon(LEAFLET_PRIMARY_COLOR)
+    icon: isTrainSegment ? stationPinIcon(LEAFLET_PRIMARY_COLOR) : airportPinIcon(LEAFLET_PRIMARY_COLOR)
   })
-    .bindTooltip(`${segment.departureAirport.code} · ${segment.departureAirport.name || ""}`.trim())
+    .bindTooltip(isTrainSegment
+      ? `${segment.originStation.name || "Origin station"}`
+      : `${segment.departureAirport.code} · ${segment.departureAirport.name || ""}`.trim())
     .addTo(map);
-  airportLabel(departureMarker, segment.departureAirport.code, "right");
+  airportLabel(departureMarker, isTrainSegment ? segment.originStation.name : segment.departureAirport.code, "right");
 
   const arrivalMarker = L.marker(arrivalCoordinate, {
-    icon: airportPinIcon(LEAFLET_SECONDARY_COLOR)
+    icon: isTrainSegment ? stationPinIcon(LEAFLET_SECONDARY_COLOR) : airportPinIcon(LEAFLET_SECONDARY_COLOR)
   })
-    .bindTooltip(`${segment.arrivalAirport.code} · ${segment.arrivalAirport.name || ""}`.trim())
+    .bindTooltip(isTrainSegment
+      ? `${segment.destinationStation.name || "Destination station"}`
+      : `${segment.arrivalAirport.code} · ${segment.arrivalAirport.name || ""}`.trim())
     .addTo(map);
-  airportLabel(arrivalMarker, segment.arrivalAirport.code, "top");
+  airportLabel(arrivalMarker, isTrainSegment ? segment.destinationStation.name : segment.arrivalAirport.code, "top");
 
   L.polyline([departureCoordinate, arrivalCoordinate], {
     color: LEAFLET_PRIMARY_COLOR,

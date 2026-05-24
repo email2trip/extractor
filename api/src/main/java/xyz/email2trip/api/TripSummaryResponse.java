@@ -7,6 +7,7 @@ import java.util.Locale;
 
 public record TripSummaryResponse(
         Long id,
+        TripType tripType,
         String name,
         String startDate,
         String endDate,
@@ -25,6 +26,11 @@ public record TripSummaryResponse(
     }
 
     public String destinationLabel() {
+        if (tripType != null && tripType.isTrain()
+                && (finalDestinationCity == null || finalDestinationCity.isBlank())
+                && (finalDestinationCountry == null || finalDestinationCountry.isBlank())) {
+            return "Train trip";
+        }
         String city = finalDestinationCity == null || finalDestinationCity.isBlank()
                 ? "Unknown destination"
                 : finalDestinationCity;

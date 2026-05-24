@@ -5,6 +5,9 @@ const resultBox = document.getElementById("result");
 const itinerarySummary = document.getElementById("itinerary-summary");
 const itineraryEmpty = document.getElementById("itinerary-empty");
 const itineraryContainer = document.getElementById("itinerary");
+const segmentsHeadingIcon = document.getElementById("segments-heading-icon");
+const segmentsHeadingLabel = document.getElementById("segments-heading-label");
+const recommendationsSection = document.getElementById("recommendations-section");
 const recommendationStatusLabel = document.getElementById("recommendation-status");
 const recommendationEmpty = document.getElementById("recommendation-empty");
 const recommendationDaysControl = document.getElementById("recommendation-days");
@@ -128,6 +131,10 @@ function recommendationFallbackAirport(city, country) {
       && airport.countryName === country
       && airport.latitude != null
       && airport.longitude != null) || null;
+}
+
+function isTrainTrip(detail = tripState.detail) {
+  return detail?.tripType === "train" || detail?.extraction?.tripType === "train";
 }
 
 function recommendationCacheKey(payload) {
@@ -474,6 +481,19 @@ function updateTripHeader(detail) {
   }
 }
 
+function updateTripMode(detail) {
+  const trainTrip = isTrainTrip(detail);
+  if (segmentsHeadingIcon) {
+    segmentsHeadingIcon.className = `bi ${trainTrip ? "bi-train-front-fill" : "bi-airplane-fill"} text-primary`;
+  }
+  if (segmentsHeadingLabel) {
+    segmentsHeadingLabel.textContent = trainTrip ? "Trains" : "Flights";
+  }
+  if (recommendationsSection) {
+    recommendationsSection.classList.toggle("d-none", trainTrip);
+  }
+}
+
 async function loadTrip() {
   setStatus("Loading trip...");
   setRecommendationStatus("Loading trip...");
@@ -483,14 +503,20 @@ async function loadTrip() {
     const payload = await handleResponse(response, "Trip load failed.");
     tripState.detail = payload;
     updateTripHeader(payload);
+    updateTripMode(payload);
     renderJson(payload);
     renderItinerary(payload.extraction, {
       summary: itinerarySummary,
       emptyState: itineraryEmpty,
       container: itineraryContainer
     });
-    loadSavedRecommendations(Array.isArray(payload.savedRecommendations) ? payload.savedRecommendations : []);
-    renderRecommendationButtons(payload.extraction);
+    if (isTrainTrip(payload)) {
+      resetRecommendationView("Recommendations are unavailable for train trips.");
+      setRecommendationStatus("");
+    } else {
+      loadSavedRecommendations(Array.isArray(payload.savedRecommendations) ? payload.savedRecommendations : []);
+      renderRecommendationButtons(payload.extraction);
+    }
     setStatus("");
   } catch (error) {
     renderJson({ error: error.message });

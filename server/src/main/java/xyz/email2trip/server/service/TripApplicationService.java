@@ -5,6 +5,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import xyz.email2trip.api.*;
 import xyz.email2trip.model.FlightExtractionResult;
+import xyz.email2trip.model.TrainExtractionResult;
 import xyz.email2trip.server.security.User;
 import xyz.email2trip.server.security.UserProfileService;
 import xyz.email2trip.server.security.UserRegistrationService;
@@ -53,9 +54,13 @@ public class TripApplicationService {
     }
 
     @Transactional
-    public TripCreationResponse createTrip(String email, MultipartFile file) throws IOException {
+    public TripCreationResponse createTrip(String email, MultipartFile file, String type) throws IOException {
         User user = userProfileService.getRequiredUser(normalizeEmail(email));
-        ExtractionResponse extractionResponse = extractionApplicationService.extractFromEml(file);
+        TripType tripType = TripType.fromValue(type);
+        ExtractionResponse extractionResponse = switch (tripType) {
+            case FLIGHT -> extractionApplicationService.extractFlightFromEml(file);
+            case TRAIN -> extractionApplicationService.extractTrainFromEml(file);
+        };
         Trip trip = buildTrip(user, extractionResponse);
         Trip savedTrip = tripRepository.save(trip);
         return new TripCreationResponse(savedTrip.getId(), "/trips/" + savedTrip.getId());
@@ -144,6 +149,13 @@ public class TripApplicationService {
     }
 
     private Trip buildTrip(User user, ExtractionResponse extractionResponse) {
+        return switch (extractionResponse.tripType()) {
+            case FLIGHT -> buildFlightTrip(user, extractionResponse);
+            case TRAIN -> buildTrainTrip(user, extractionResponse);
+        };
+    }
+
+    private Trip buildFlightTrip(User user, ExtractionResponse extractionResponse) {
         List<EnrichedFlightSegment> segments = extractionResponse.enrichment() == null
                 ? List.of()
                 : extractionResponse.enrichment().segments();
@@ -158,6 +170,7 @@ public class TripApplicationService {
 
         Trip trip = new Trip(
                 user,
+                TripType.FLIGHT.value(),
                 tripName(finalCity),
                 extractionResponse.extraction() == null ? null : extractionResponse.extraction().passenger(),
                 extractionResponse.extraction() == null ? null : extractionResponse.extraction().pnr(),
@@ -172,10 +185,39 @@ public class TripApplicationService {
         return trip;
     }
 
+    private Trip buildTrainTrip(User user, ExtractionResponse extractionResponse) {
+        List<EnrichedTrainSegment> segments = extractionResponse.trainEnrichment() == null
+                ? List.of()
+                : extractionResponse.trainEnrichment().segments();
+        if (segments.isEmpty()) {
+            throw new IllegalArgumentException("The uploaded email did not produce any train segments.");
+        }
+        EnrichedTrainSegment finalSegment = segments.getLast();
+        String startDate = segments.getFirst().departureDate();
+        String endDate = segments.getLast().departureDate();
+
+        Trip trip = new Trip(
+                user,
+                TripType.TRAIN.value(),
+                trainTripName(finalSegment.destinationStation()),
+                extractionResponse.trainExtraction() == null ? null : extractionResponse.trainExtraction().passenger(),
+                null,
+                startDate,
+                endDate,
+                null,
+                null
+        );
+        for (int index = 0; index < segments.size(); index++) {
+            trip.addSegment(new TripSegment(index, segments.get(index)));
+        }
+        return trip;
+    }
+
     private TripSummaryResponse toSummaryResponse(Trip trip) {
         TripSegment finalSegment = trip.getSegments().isEmpty() ? null : trip.getSegments().getLast();
         return new TripSummaryResponse(
                 trip.getId(),
+                TripType.fromValue(trip.getTripType()),
                 trip.getName(),
                 trip.getStartDate(),
                 trip.getEndDate(),
@@ -188,26 +230,14 @@ public class TripApplicationService {
     }
 
     private TripDetailResponse toDetailResponse(Trip trip) {
-        List<EnrichedFlightSegment> enrichedSegments = trip.getSegments().stream()
-                .map(TripSegment::toEnrichedSegment)
-                .toList();
-        List<FlightExtractionResult.FlightSegment> extractionSegments = trip.getSegments().stream()
-                .map(TripSegment::toExtractionSegment)
-                .toList();
-
-        ExtractionResponse extraction = new ExtractionResponse(
-                null,
-                new FlightExtractionResult(
-                        trip.getPnr(),
-                        trip.getPassenger(),
-                        extractionSegments,
-                        null
-                ),
-                new TripEnrichment(enrichedSegments)
-        );
+        TripType tripType = TripType.fromValue(trip.getTripType());
+        ExtractionResponse extraction = tripType.isTrain()
+                ? toTrainExtractionResponse(trip)
+                : toFlightExtractionResponse(trip);
 
         return new TripDetailResponse(
                 trip.getId(),
+                tripType,
                 trip.getName(),
                 trip.getStartDate(),
                 trip.getEndDate(),
@@ -217,6 +247,52 @@ public class TripApplicationService {
                 trip.getSavedRecommendations().stream()
                         .map(TripSavedRecommendation::toResponse)
                         .toList()
+        );
+    }
+
+    private ExtractionResponse toFlightExtractionResponse(Trip trip) {
+        List<EnrichedFlightSegment> enrichedSegments = trip.getSegments().stream()
+                .map(TripSegment::toEnrichedSegment)
+                .toList();
+        List<FlightExtractionResult.FlightSegment> extractionSegments = trip.getSegments().stream()
+                .map(TripSegment::toExtractionSegment)
+                .toList();
+
+        return new ExtractionResponse(
+                TripType.FLIGHT,
+                null,
+                new FlightExtractionResult(
+                        trip.getPnr(),
+                        trip.getPassenger(),
+                        extractionSegments,
+                        null
+                ),
+                new TripEnrichment(enrichedSegments),
+                null,
+                null
+        );
+    }
+
+    private ExtractionResponse toTrainExtractionResponse(Trip trip) {
+        List<EnrichedTrainSegment> enrichedSegments = trip.getSegments().stream()
+                .map(TripSegment::toEnrichedTrainSegment)
+                .toList();
+        List<TrainExtractionResult.TrainSegment> extractionSegments = trip.getSegments().stream()
+                .map(TripSegment::toTrainExtractionSegment)
+                .toList();
+
+        return new ExtractionResponse(
+                TripType.TRAIN,
+                null,
+                null,
+                null,
+                new TrainExtractionResult(
+                        null,
+                        trip.getPassenger(),
+                        extractionSegments,
+                        null
+                ),
+                new TrainTripEnrichment(enrichedSegments)
         );
     }
 
@@ -256,6 +332,13 @@ public class TripApplicationService {
             return "Trip";
         }
         return "Trip to " + finalCity.trim();
+    }
+
+    private String trainTripName(String destinationStation) {
+        if (destinationStation == null || destinationStation.isBlank()) {
+            return "Train trip";
+        }
+        return "Train to " + destinationStation.trim();
     }
 
     private String normalizeEmail(String email) {
