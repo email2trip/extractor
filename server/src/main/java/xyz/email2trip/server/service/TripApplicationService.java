@@ -203,7 +203,7 @@ public class TripApplicationService {
                 TripType.TRAIN.value(),
                 tripName(finalCity == null ? finalSegment.destinationStation() : finalCity),
                 extractionResponse.trainExtraction() == null ? null : extractionResponse.trainExtraction().passenger(),
-                null,
+                extractionResponse.trainExtraction() == null ? null : extractionResponse.trainExtraction().bookingCode(),
                 startDate,
                 endDate,
                 finalCity,
@@ -289,7 +289,7 @@ public class TripApplicationService {
                 null,
                 null,
                 new TrainExtractionResult(
-                        null,
+                        trip.getPnr(),
                         trip.getPassenger(),
                         extractionSegments,
                         null

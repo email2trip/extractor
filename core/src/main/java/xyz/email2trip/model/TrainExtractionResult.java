@@ -30,10 +30,23 @@ public record TrainExtractionResult(
 		List<CoreEntityMention> entityMentions = doc.entityMentions();
 		Set<String> trainStations = distinctEntityTextSetOfType(entityMentions, CustomEntityType.TRAIN_STATION);
 		return new TrainExtractionResult(
-				null,
+				inferBookingCode(entityMentions),
 				inferPassenger(entityMentions),
 				inferSegments(entityMentions),
 				new RawTrainExtraction(Set.of(), trainStations));
+	}
+
+	private static String inferBookingCode(List<CoreEntityMention> entityMentions) {
+		for (CoreEntityMention entityMention : entityMentions) {
+			if (CustomEntityType.TRAIN_TICKET_CODE.toString().equals(entityMention.entityType())) {
+				return normalizeTrainTicketCode(entityMention.text());
+			}
+		}
+		return null;
+	}
+
+	private static String normalizeTrainTicketCode(String value) {
+		return value.trim().replaceAll("[\\s\\p{Zs}]+", " ");
 	}
 
 	private static List<TrainSegment> inferSegments(List<CoreEntityMention> entityMentions) {

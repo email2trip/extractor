@@ -5,6 +5,7 @@ public enum CustomEntityType {
 	AIRPORT_CODE("🛄"),
 	FLIGHT_NUMBER("✈️"),
 	PNR_CODE("🎫"),
+	TRAIN_TICKET_CODE("🎫"),
 	PERSON("😃"),
 	DATE("📅"),
 	TIME("🕒"),

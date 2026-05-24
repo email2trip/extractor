@@ -296,20 +296,25 @@ function renderItinerary(payload, elements) {
 
   const passenger = payload?.extraction?.passenger;
   const isTrainTrip = payload?.tripType === "train";
+  const codeCard = isTrainTrip
+    ? {
+        label: "Ticket",
+        value: payload?.trainExtraction?.bookingCode || "-",
+        icon: "bi-ticket-perforated-fill"
+      }
+    : {
+        label: "PNR",
+        value: payload?.extraction?.pnr || "-",
+        icon: "bi-ticket-perforated-fill"
+      };
   const summaryCards = [
     {
       label: "Passenger",
       value: (isTrainTrip ? payload?.trainExtraction?.passenger : passenger) || "-",
       icon: "bi-person-fill"
-    }
+    },
+    codeCard
   ];
-  if (!isTrainTrip) {
-    summaryCards.push({
-      label: "PNR",
-      value: payload?.extraction?.pnr || "-",
-      icon: "bi-ticket-perforated-fill"
-    });
-  }
 
   summary.innerHTML = summaryCards.map((item) => `
     <div class="col-12 col-md-6">

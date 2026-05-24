@@ -50,6 +50,7 @@ public class DatasetTrainExtractionTest {
 	private static void assertEmailMatchesDataset(String rawFilename, ExpectedTrainExtraction expected) {
 		TrainExtractionResult actual = TrainExtractionService.extractFromEml(RAW_EMAIL_DIRECTORY.resolve(rawFilename)).extraction();
 		Assertions.assertAll(rawFilename,
+				() -> Assertions.assertEquals(expected.bookingCode(), actual.bookingCode()),
                 () -> Assertions.assertEquals(expected.passenger(), actual.passenger()),
                 () -> Assertions.assertFalse(actual.segments().isEmpty(), "No train segments extracted"),
 				() -> assertSegmentsEqualExpected(expected.segments(), actual.segments()));

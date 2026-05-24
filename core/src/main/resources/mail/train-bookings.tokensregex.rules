@@ -1,0 +1,53 @@
+# https://stanfordnlp.github.io/CoreNLP/tokensregex.html
+ner = { type: "CLASS", value: "edu.stanford.nlp.ling.CoreAnnotations$NamedEntityTagAnnotation" }
+
+$ALNUM_BOOKING = "/[A-Z0-9]{6,16}/"
+$NUMERIC_BOOKING = "/[0-9]{10,16}/"
+$SEPARATOR = "/[:#-]/"
+
+# VIA Rail: "Confirmation # : TRAIN_TICKET_CODE"
+{
+  ruleType: "tokens",
+  pattern: ([{word:/Confirmation/}] [{word:/#/}]? [{word:$SEPARATOR}]? ([{word:$ALNUM_BOOKING}])),
+  action: Annotate($1, ner, "TRAIN_TICKET_CODE"),
+  result: "TRAIN_TICKET_CODE"
+}
+
+# VIA Rail: "Booking Confirmation: TRAIN_TICKET_CODE"
+{
+  ruleType: "tokens",
+  pattern: ([{word:/Booking/}] [{word:/Confirmation|Ref|Reference/}] [{word:$SEPARATOR}]? ([{word:$ALNUM_BOOKING}])),
+  action: Annotate($1, ner, "TRAIN_TICKET_CODE"),
+  result: "TRAIN_TICKET_CODE"
+}
+
+# DB: "Order Number TRAIN_TICKET_CODE"
+{
+  ruleType: "tokens",
+  pattern: ([{word:/order/}] [{word:/number/}]? [{word:$SEPARATOR}]? ([{word:$NUMERIC_BOOKING}])),
+  action: Annotate($1, ner, "TRAIN_TICKET_CODE"),
+  result: "TRAIN_TICKET_CODE"
+}
+
+# OBB: "Booking number: TRAIN_TICKET_CODE"
+{
+  ruleType: "tokens",
+  pattern: ([{word:/Booking/}] [{word:/number/}] [{word:$SEPARATOR}]? ([{word:/[0-9]{4}.*[0-9]{4}.*[0-9]{4}.*[0-9]{4}/}])),
+  action: Annotate($1, ner, "TRAIN_TICKET_CODE"),
+  result: "TRAIN_TICKET_CODE"
+}
+
+{
+  ruleType: "tokens",
+  pattern: ([{word:/Booking/}] [{word:/number/}] [{word:$SEPARATOR}]? ([{word:/[0-9]{4}/}] [{word:/[0-9]{4}/}] [{word:/[0-9]{4}/}] [{word:/[0-9]{4}/}])),
+  action: Annotate($1, ner, "TRAIN_TICKET_CODE"),
+  result: "TRAIN_TICKET_CODE"
+}
+
+# RegioJet: "Electronic ticket TRAIN_TICKET_CODE"
+{
+  ruleType: "tokens",
+  pattern: ([{word:/Electronic/}]? [{word:/ticket/}] ([{word:$NUMERIC_BOOKING}])),
+  action: Annotate($1, ner, "TRAIN_TICKET_CODE"),
+  result: "TRAIN_TICKET_CODE"
+}
