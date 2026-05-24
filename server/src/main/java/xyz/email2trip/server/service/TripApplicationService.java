@@ -193,19 +193,21 @@ public class TripApplicationService {
             throw new IllegalArgumentException("The uploaded email did not produce any train segments.");
         }
         EnrichedTrainSegment finalSegment = segments.getLast();
+        String finalCity = finalSegment.destinationCity();
+        String finalCountry = finalSegment.destinationCountryName();
         String startDate = segments.getFirst().departureDate();
         String endDate = segments.getLast().departureDate();
 
         Trip trip = new Trip(
                 user,
                 TripType.TRAIN.value(),
-                trainTripName(finalSegment.destinationStation()),
+                tripName(finalCity == null ? finalSegment.destinationStation() : finalCity),
                 extractionResponse.trainExtraction() == null ? null : extractionResponse.trainExtraction().passenger(),
                 null,
                 startDate,
                 endDate,
-                null,
-                null
+                finalCity,
+                finalCountry
         );
         for (int index = 0; index < segments.size(); index++) {
             trip.addSegment(new TripSegment(index, segments.get(index)));
@@ -332,13 +334,6 @@ public class TripApplicationService {
             return "Trip";
         }
         return "Trip to " + finalCity.trim();
-    }
-
-    private String trainTripName(String destinationStation) {
-        if (destinationStation == null || destinationStation.isBlank()) {
-            return "Train trip";
-        }
-        return "Train to " + destinationStation.trim();
     }
 
     private String normalizeEmail(String email) {

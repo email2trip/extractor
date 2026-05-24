@@ -68,7 +68,7 @@ function recommendationHasAllCoordinates(payload) {
     && day.places.every((place) => place?.latitude != null && place?.longitude != null));
 }
 
-function recommendationStageMarkup(stateEntry, place, fallbackAirport) {
+function recommendationStageMarkup(stateEntry, place, fallbackPoint) {
   if (stateEntry?.geocodingStatus === "pending") {
     return `
       <div class="d-flex h-100 w-100 flex-column align-items-center justify-content-center text-center text-secondary small p-3 gap-3">
@@ -80,7 +80,7 @@ function recommendationStageMarkup(stateEntry, place, fallbackAirport) {
 
   if (stateEntry?.geocodingStatus === "done"
     && (!place || place.latitude == null || place.longitude == null)
-    && !fallbackAirport) {
+    && !fallbackPoint) {
     return `
       <div class="d-flex h-100 w-100 align-items-center justify-content-center text-center text-secondary small p-3">
         Map unavailable for this place.
@@ -98,7 +98,7 @@ function preferredInterestCategory(place) {
   return preferredInterests.has(place.category) ? place.category : null;
 }
 
-function recommendationDayMarkup(day, dayIndex, activeIndex, stateEntry, fallbackAirport) {
+function recommendationDayMarkup(day, dayIndex, activeIndex, stateEntry, fallbackPoint) {
   const places = Array.isArray(day.places) ? day.places : [];
   const place = places[activeIndex] || null;
   const interest = place?.category && place.category !== "NONE"
@@ -130,7 +130,7 @@ function recommendationDayMarkup(day, dayIndex, activeIndex, stateEntry, fallbac
         </div>
         <div class="segment-map-card recommendation-map-card">
           <div id="${RECOMMENDATION_MAP_ELEMENT_ID}" class="segment-map-canvas recommendation-map-canvas d-flex align-items-center justify-content-center text-center text-secondary small p-3">
-            ${recommendationStageMarkup(stateEntry, place, fallbackAirport)}
+            ${recommendationStageMarkup(stateEntry, place, fallbackPoint)}
           </div>
           <div class="segment-overlay recommendation-overlay">
             <div class="d-flex align-items-center gap-2 mb-2">
@@ -154,12 +154,12 @@ function recommendationDayMarkup(day, dayIndex, activeIndex, stateEntry, fallbac
   `;
 }
 
-function renderActiveRecommendationMap(payload, place, fallbackAirport) {
+function renderActiveRecommendationMap(payload, place, fallbackPoint) {
   window.segmentMaps?.renderRecommendationPlace({
     elementId: RECOMMENDATION_MAP_ELEMENT_ID,
     place,
     preferredCategory: preferredInterestCategory(place),
-    fallbackAirport,
+    fallbackPoint,
     city: payload?.city,
     country: payload?.country
   });
@@ -218,16 +218,16 @@ function renderRecommendations(payload, elements) {
   const activeDayIndex = itinerary[selectedDayIndex] ? selectedDayIndex : 0;
   const activePlaceIndex = daySelections[activeDayIndex] || 0;
   const activePlace = Array.isArray(activeDay?.places) ? (activeDay.places[activePlaceIndex] || null) : null;
-  const fallbackAirport = elements.fallbackAirport || null;
+  const fallbackPoint = elements.fallbackPoint || elements.fallbackAirport || null;
 
   elements.content.innerHTML = `
     ${recommendationTabsMarkup(itinerary, activeDayIndex)}
-    ${recommendationDayMarkup(activeDay, activeDayIndex, activePlaceIndex, stateEntry, fallbackAirport)}
+    ${recommendationDayMarkup(activeDay, activeDayIndex, activePlaceIndex, stateEntry, fallbackPoint)}
   `;
 
   bindRecommendationNavigation(payload, elements);
   if (stateEntry?.geocodingStatus === "done") {
-    renderActiveRecommendationMap(payload, activePlace, fallbackAirport);
+    renderActiveRecommendationMap(payload, activePlace, fallbackPoint);
   }
 }
 

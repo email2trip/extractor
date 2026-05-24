@@ -27,7 +27,12 @@ class TripEnrichmentServiceTest {
         service = new TripEnrichmentService(
                 AirportRepository.loadFromClasspath(),
                 AirlineRepository.loadFromClasspath(),
-                TrainStopRepository.loadFromClasspath()
+                TrainStopRepository.loadFromClasspath(),
+                (latitude, longitude) -> java.util.Optional.of(new TrainStationLocation(
+                        latitude > 50 ? "Edmonton" : "Vancouver",
+                        "CA",
+                        "Canada"
+                ))
         );
     }
 
@@ -91,9 +96,15 @@ class TripEnrichmentServiceTest {
         assertEquals("Edmonton", segment.originStation());
         assertNotNull(segment.originLatitude());
         assertNotNull(segment.originLongitude());
+        assertEquals("Edmonton", segment.originCity());
+        assertEquals("CA", segment.originCountryCode());
+        assertEquals("Canada", segment.originCountryName());
         assertEquals("Vancouver", segment.destinationStation());
         assertNotNull(segment.destinationLatitude());
         assertNotNull(segment.destinationLongitude());
+        assertEquals("Vancouver", segment.destinationCity());
+        assertEquals("CA", segment.destinationCountryCode());
+        assertEquals("Canada", segment.destinationCountryName());
         assertEquals("2016-08-23", segment.departureDate());
         assertEquals("07:37", segment.departureTime());
     }

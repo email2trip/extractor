@@ -39,54 +39,39 @@
                             <i class="bi bi-envelope-fill text-primary"></i>
                             <span>New Trip</span>
                         </h1>
-                        <p class="lead text-secondary mb-0">Upload a flight <code>.eml</code> file to create a trip and obtain recommendations.</p>
+                        <p class="lead text-secondary mb-0">Upload an <code>.eml</code> file to create a trip and obtain recommendations.</p>
                     </div>
-                    <form class="row g-3 align-items-end trip-upload-form" data-trip-type="flight">
-                        <div class="col-12">
-                            <label for="flight-mail-file" class="form-label fw-semibold">Email file</label>
-                            <input id="flight-mail-file" name="file" type="file" accept=".eml,message/rfc822" class="form-control form-control-lg">
+                    <form class="trip-upload-form">
+                        <div class="row g-3 mb-3">
+                            <div class="col-12 col-lg-6">
+                                <input id="flight-mail-file" data-trip-type="flight" type="file" accept=".eml,message/rfc822" class="d-none trip-file-input">
+                                <label for="flight-mail-file" class="trip-upload-zone h-100">
+                                    <span class="trip-upload-icon"><i class="bi bi-airplane-fill"></i></span>
+                                    <span class="fw-semibold fs-5">Flight email</span>
+                                    <span class="text-secondary small">Select a flight <code>.eml</code> file.</span>
+                                    <span class="small fw-semibold trip-file-name">No file selected</span>
+                                </label>
+                            </div>
+                            <div class="col-12 col-lg-6">
+                                <input id="train-mail-file" data-trip-type="train" type="file" accept=".eml,message/rfc822" class="d-none trip-file-input">
+                                <label for="train-mail-file" class="trip-upload-zone h-100">
+                                    <span class="trip-upload-icon"><i class="bi bi-train-front-fill"></i></span>
+                                    <span class="fw-semibold fs-5">Train email</span>
+                                    <span class="text-secondary small">Select a train <code>.eml</code> file.</span>
+                                    <span class="small fw-semibold trip-file-name">No file selected</span>
+                                </label>
+                            </div>
                         </div>
-                        <div class="col-12 col-lg-auto">
+                        <input type="hidden" name="type" class="selected-trip-type">
+                        <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-3">
                             <button type="submit" class="btn btn-primary btn-lg px-4 create-trip-button">
                                 <span class="spinner-border spinner-border-sm me-2 d-none create-trip-spinner" aria-hidden="true"></span>
                                 <i class="bi bi-cloud-arrow-up me-2"></i>
                                 <span class="create-trip-label">Create Trip</span>
                             </button>
                         </div>
-                        <div class="col-12">
-                            <div class="alert alert-secondary mb-0 upload-status" role="status">
-                                Waiting for upload.
-                            </div>
-                        </div>
-                    </form>
-                </div>
-            </section>
-
-            <section class="card shadow-sm trip-shell mt-4">
-                <div class="card-body p-4 p-lg-5">
-                    <div class="mb-4">
-                        <h1 class="h1 mb-3 d-flex align-items-center gap-2">
-                            <i class="bi bi-train-front-fill text-primary"></i>
-                            <span>New Trip</span>
-                        </h1>
-                        <p class="lead text-secondary mb-0">Upload a train <code>.eml</code> file to create a trip.</p>
-                    </div>
-                    <form class="row g-3 align-items-end trip-upload-form" data-trip-type="train">
-                        <div class="col-12">
-                            <label for="train-mail-file" class="form-label fw-semibold">Email file</label>
-                            <input id="train-mail-file" name="file" type="file" accept=".eml,message/rfc822" class="form-control form-control-lg">
-                        </div>
-                        <div class="col-12 col-lg-auto">
-                            <button type="submit" class="btn btn-primary btn-lg px-4 create-trip-button">
-                                <span class="spinner-border spinner-border-sm me-2 d-none create-trip-spinner" aria-hidden="true"></span>
-                                <i class="bi bi-cloud-arrow-up me-2"></i>
-                                <span class="create-trip-label">Create Trip</span>
-                            </button>
-                        </div>
-                        <div class="col-12">
-                            <div class="alert alert-secondary mb-0 upload-status" role="status">
-                                Waiting for upload.
-                            </div>
+                        <div class="alert alert-secondary mb-0 mt-4 upload-status" role="status">
+                            Waiting for upload.
                         </div>
                     </form>
                 </div>

@@ -118,6 +118,15 @@ public class TripSegment {
     @Column(name = "origin_longitude")
     private Double originLongitude;
 
+    @Column(name = "origin_city")
+    private String originCity;
+
+    @Column(name = "origin_country_code")
+    private String originCountryCode;
+
+    @Column(name = "origin_country_name")
+    private String originCountryName;
+
     @Column(name = "destination_station")
     private String destinationStation;
 
@@ -126,6 +135,15 @@ public class TripSegment {
 
     @Column(name = "destination_longitude")
     private Double destinationLongitude;
+
+    @Column(name = "destination_city")
+    private String destinationCity;
+
+    @Column(name = "destination_country_code")
+    private String destinationCountryCode;
+
+    @Column(name = "destination_country_name")
+    private String destinationCountryName;
 
     protected TripSegment() {
     }
@@ -147,9 +165,15 @@ public class TripSegment {
         this.originStation = segment.originStation();
         this.originLatitude = segment.originLatitude();
         this.originLongitude = segment.originLongitude();
+        this.originCity = segment.originCity();
+        this.originCountryCode = segment.originCountryCode();
+        this.originCountryName = segment.originCountryName();
         this.destinationStation = segment.destinationStation();
         this.destinationLatitude = segment.destinationLatitude();
         this.destinationLongitude = segment.destinationLongitude();
+        this.destinationCity = segment.destinationCity();
+        this.destinationCountryCode = segment.destinationCountryCode();
+        this.destinationCountryName = segment.destinationCountryName();
     }
 
     void attachToTrip(Trip trip) {
@@ -157,15 +181,15 @@ public class TripSegment {
     }
 
     public String getArrivalCity() {
-        return arrivalCity;
+        return arrivalCity == null ? destinationCity : arrivalCity;
     }
 
     public String getArrivalCountryName() {
-        return arrivalCountryName;
+        return arrivalCountryName == null ? destinationCountryName : arrivalCountryName;
     }
 
     public String getArrivalCountryCode() {
-        return arrivalCountryCode;
+        return arrivalCountryCode == null ? destinationCountryCode : arrivalCountryCode;
     }
 
     public String getDepartureDate() {
@@ -236,9 +260,15 @@ public class TripSegment {
                 originStation,
                 originLatitude,
                 originLongitude,
+                originCity,
+                originCountryCode,
+                originCountryName,
                 destinationStation,
                 destinationLatitude,
                 destinationLongitude,
+                destinationCity,
+                destinationCountryCode,
+                destinationCountryName,
                 departureDate,
                 departureTime
         );

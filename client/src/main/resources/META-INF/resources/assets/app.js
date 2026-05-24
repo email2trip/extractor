@@ -133,6 +133,44 @@ function recommendationFallbackAirport(city, country) {
       && airport.longitude != null) || null;
 }
 
+function recommendationFallbackStation(city, country) {
+  const segments = Array.isArray(tripState.detail?.extraction?.trainEnrichment?.segments)
+    ? tripState.detail.extraction.trainEnrichment.segments
+    : [];
+
+  return segments
+    .find((segment) => segment
+      && segment.destinationCity === city
+      && segment.destinationCountryName === country
+      && segment.destinationLatitude != null
+      && segment.destinationLongitude != null) || null;
+}
+
+function recommendationFallbackPoint(city, country) {
+  if (isTrainTrip()) {
+    const station = recommendationFallbackStation(city, country);
+    return station ? {
+      name: station.destinationStation,
+      latitude: station.destinationLatitude,
+      longitude: station.destinationLongitude,
+      icon: "train",
+      label: station.destinationStation,
+      tooltip: [station.destinationStation, station.destinationCity, station.destinationCountryName].filter(Boolean).join(" · ")
+    } : null;
+  }
+
+  const airport = recommendationFallbackAirport(city, country);
+  return airport ? {
+    code: airport.code,
+    name: airport.name,
+    latitude: airport.latitude,
+    longitude: airport.longitude,
+    icon: "airport",
+    label: airport.code,
+    tooltip: [airport.code, airport.name].filter(Boolean).join(" · ")
+  } : null;
+}
+
 function isTrainTrip(detail = tripState.detail) {
   return detail?.tripType === "train" || detail?.extraction?.tripType === "train";
 }
@@ -142,14 +180,15 @@ function recommendationCacheKey(payload) {
 }
 
 function recommendationDestinations(payload) {
-  const segments = Array.isArray(payload?.enrichment?.segments) ? payload.enrichment.segments : [];
+  const segments = isTrainTrip()
+    ? (Array.isArray(payload?.trainEnrichment?.segments) ? payload.trainEnrichment.segments : [])
+    : (Array.isArray(payload?.enrichment?.segments) ? payload.enrichment.segments : []);
   const destinationsByKey = new Map();
 
   segments.forEach((segment) => {
-    const airport = segment?.arrivalAirport;
-    const city = airport?.city;
-    const country = airport?.countryName;
-    const countryCode = airport?.countryCode;
+    const city = isTrainTrip() ? segment?.destinationCity : segment?.arrivalAirport?.city;
+    const country = isTrainTrip() ? segment?.destinationCountryName : segment?.arrivalAirport?.countryName;
+    const countryCode = isTrainTrip() ? segment?.destinationCountryCode : segment?.arrivalAirport?.countryCode;
     if (!city || !country) {
       return;
     }
@@ -253,7 +292,7 @@ function renderSelectedRecommendationFromCache() {
   try {
     window.recommendationsUi.render(stateEntry.payload, {
       content: recommendationContent,
-      fallbackAirport: recommendationFallbackAirport(stateEntry.payload.city, stateEntry.payload.country)
+      fallbackPoint: recommendationFallbackPoint(stateEntry.payload.city, stateEntry.payload.country)
     });
   } catch (error) {
     console.error(error);
@@ -375,7 +414,7 @@ function showRecommendation(payload, options = {}) {
   try {
     window.recommendationsUi.render(payload, {
       content: recommendationContent,
-      fallbackAirport: recommendationFallbackAirport(payload.city, payload.country)
+      fallbackPoint: recommendationFallbackPoint(payload.city, payload.country)
     });
   } catch (error) {
     console.error(error);
@@ -490,7 +529,7 @@ function updateTripMode(detail) {
     segmentsHeadingLabel.textContent = trainTrip ? "Trains" : "Flights";
   }
   if (recommendationsSection) {
-    recommendationsSection.classList.toggle("d-none", trainTrip);
+    recommendationsSection.classList.remove("d-none");
   }
 }
 
@@ -510,13 +549,8 @@ async function loadTrip() {
       emptyState: itineraryEmpty,
       container: itineraryContainer
     });
-    if (isTrainTrip(payload)) {
-      resetRecommendationView("Recommendations are unavailable for train trips.");
-      setRecommendationStatus("");
-    } else {
-      loadSavedRecommendations(Array.isArray(payload.savedRecommendations) ? payload.savedRecommendations : []);
-      renderRecommendationButtons(payload.extraction);
-    }
+    loadSavedRecommendations(Array.isArray(payload.savedRecommendations) ? payload.savedRecommendations : []);
+    renderRecommendationButtons(payload.extraction);
     setStatus("");
   } catch (error) {
     renderJson({ error: error.message });

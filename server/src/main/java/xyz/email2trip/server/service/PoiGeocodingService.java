@@ -1,7 +1,6 @@
 package xyz.email2trip.server.service;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
@@ -17,13 +16,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicLong;
 
 @Service
 public class PoiGeocodingService {
@@ -31,17 +23,17 @@ public class PoiGeocodingService {
     private static final Logger LOGGER = LoggerFactory.getLogger(PoiGeocodingService.class);
     private final RestClient nominatimRestClient;
     private final NominatimProperties properties;
+    private final NominatimRequestScheduler requestScheduler;
     private final Map<String, Optional<Coordinates>> cache = new ConcurrentHashMap<>();
-    private final ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor(runnable -> {
-        Thread thread = new Thread(runnable, "nominatim-geocoder");
-        thread.setDaemon(true);
-        return thread;
-    });
-    private final AtomicLong nextScheduledRequestAtMillis = new AtomicLong(0L);
 
-    public PoiGeocodingService(RestClient nominatimRestClient, NominatimProperties properties) {
+    public PoiGeocodingService(
+            RestClient nominatimRestClient,
+            NominatimProperties properties,
+            NominatimRequestScheduler requestScheduler
+    ) {
         this.nominatimRestClient = nominatimRestClient;
         this.properties = properties;
+        this.requestScheduler = requestScheduler;
     }
 
     public TripRecommendationResponse enrich(TripRecommendationResponse recommendation) {
@@ -64,11 +56,6 @@ public class PoiGeocodingService {
                 recommendation.days(),
                 itinerary
         );
-    }
-
-    @PreDestroy
-    void shutdown() {
-        executor.shutdownNow();
     }
 
     private List<RecommendationPlace> enrichPlaces(List<RecommendationPlace> places, String city, String country) {
@@ -111,30 +98,10 @@ public class PoiGeocodingService {
     }
 
     private Optional<Coordinates> lookup(String placeName, String city, String country) {
-        long delayMillis = reserveDelayMillis();
-        Future<Optional<Coordinates>> future;
-        try {
-            future = executor.schedule(
-                    () -> performLookup(placeName, city, country),
-                    delayMillis,
-                    TimeUnit.MILLISECONDS
-            );
-        } catch (RejectedExecutionException exception) {
-            LOGGER.warn("Geocoding executor rejected request for '{}', '{}', '{}'.", placeName, city, country);
-            return Optional.empty();
-        }
-        try {
-            return future.get();
-        } catch (InterruptedException exception) {
-            Thread.currentThread().interrupt();
-            LOGGER.warn("Geocoding interrupted for '{}', '{}', '{}'.", placeName, city, country);
-            return Optional.empty();
-        } catch (ExecutionException exception) {
-            Throwable cause = exception.getCause();
-            LOGGER.warn("Geocoding failed for '{}', '{}', '{}': {}",
-                    placeName, city, country, cause == null ? exception.getMessage() : cause.getMessage());
-            return Optional.empty();
-        }
+        return requestScheduler.submit(
+                "POI geocoding '%s', '%s', '%s'".formatted(placeName, city, country),
+                () -> performLookup(placeName, city, country)
+        );
     }
 
     private Optional<Coordinates> performLookup(String placeName, String city, String country) {
@@ -172,19 +139,6 @@ public class PoiGeocodingService {
         }
 
         return Optional.of(new Coordinates(latitude, longitude));
-    }
-
-    private long reserveDelayMillis() {
-        long intervalMillis = properties.minRequestInterval().toMillis();
-        while (true) {
-            long now = System.currentTimeMillis();
-            long current = nextScheduledRequestAtMillis.get();
-            long scheduledAt = Math.max(current, now);
-            long nextScheduledAt = scheduledAt + intervalMillis;
-            if (nextScheduledRequestAtMillis.compareAndSet(current, nextScheduledAt)) {
-                return Math.max(0L, scheduledAt - now);
-            }
-        }
     }
 
     private String cacheKey(String placeName, String city, String country) {

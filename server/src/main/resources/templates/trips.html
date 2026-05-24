@@ -145,6 +145,10 @@
                                         <p class="mb-3 text-secondary" th:text="${trip.prettyDateRange()}">Wed, 3 Sep -> Wed, 3 Sep</p>
                                         <div class="d-flex flex-wrap gap-2">
                                             <span class="badge text-bg-light border d-inline-flex align-items-center gap-2">
+                                                <i th:class="${trip.tripType().isTrain() ? 'bi bi-train-front' : 'bi bi-airplane'}"></i>
+                                                <span th:text="${trip.tripType().isTrain() ? 'Train' : 'Flight'}">Flight</span>
+                                            </span>
+                                            <span class="badge text-bg-light border d-inline-flex align-items-center gap-2">
                                                 <i class="bi bi-signpost-2"></i>
                                                 <span th:text="${trip.segmentCount() + ' segments'}">2 segments</span>
                                             </span>

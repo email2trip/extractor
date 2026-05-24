@@ -24,14 +24,17 @@ public class TripEnrichmentService {
     private final AirportRepository airportRepository;
     private final AirlineRepository airlineRepository;
     private final TrainStopRepository trainStopRepository;
+    private final TrainStationLocationResolver trainStationLocationResolver;
 
     public TripEnrichmentService(
             AirportRepository airportRepository,
             AirlineRepository airlineRepository,
-            TrainStopRepository trainStopRepository) {
+            TrainStopRepository trainStopRepository,
+            TrainStationLocationResolver trainStationLocationResolver) {
         this.airportRepository = airportRepository;
         this.airlineRepository = airlineRepository;
         this.trainStopRepository = trainStopRepository;
+        this.trainStationLocationResolver = trainStationLocationResolver;
     }
 
     public TripEnrichment enrich(FlightExtractionResult extraction) {
@@ -82,16 +85,31 @@ public class TripEnrichmentService {
     private EnrichedTrainSegment enrichTrainSegment(TrainExtractionResult.TrainSegment segment) {
         TrainStopLookupRecord origin = trainStopRepository.findByName(segment.originStation()).orElse(null);
         TrainStopLookupRecord destination = trainStopRepository.findByName(segment.destinationStation()).orElse(null);
+        TrainStationLocation originLocation = resolveTrainStationLocation(origin);
+        TrainStationLocation destinationLocation = resolveTrainStationLocation(destination);
         return new EnrichedTrainSegment(
                 origin == null ? segment.originStation() : origin.name(),
                 origin == null ? null : origin.latitude(),
                 origin == null ? null : origin.longitude(),
+                originLocation == null ? null : originLocation.city(),
+                originLocation == null ? null : originLocation.countryCode(),
+                originLocation == null ? null : originLocation.countryName(),
                 destination == null ? segment.destinationStation() : destination.name(),
                 destination == null ? null : destination.latitude(),
                 destination == null ? null : destination.longitude(),
+                destinationLocation == null ? null : destinationLocation.city(),
+                destinationLocation == null ? null : destinationLocation.countryCode(),
+                destinationLocation == null ? null : destinationLocation.countryName(),
                 segment.departureDate(),
                 segment.departureTime()
         );
+    }
+
+    private TrainStationLocation resolveTrainStationLocation(TrainStopLookupRecord stop) {
+        if (stop == null || stop.latitude() == null || stop.longitude() == null || trainStationLocationResolver == null) {
+            return null;
+        }
+        return trainStationLocationResolver.resolve(stop.latitude(), stop.longitude()).orElse(null);
     }
 
     private static String normalizeFlightNumber(String flightNumber) {

@@ -117,14 +117,19 @@ function airportMetaLine(airport) {
 }
 
 function stationMetaLine(enrichment, prefix) {
-  const latitude = enrichment?.[`${prefix}Latitude`];
-  const longitude = enrichment?.[`${prefix}Longitude`];
-  if (latitude == null || longitude == null) {
+  const city = enrichment?.[`${prefix}City`];
+  const countryCode = enrichment?.[`${prefix}CountryCode`];
+  const countryName = enrichment?.[`${prefix}CountryName`];
+  const countryLabel = countryName
+    ? [countryFlagEmoji(countryCode), countryName].filter(Boolean).join(" ")
+    : "";
+  if (!city && !countryLabel) {
     return "";
   }
   return `
     <div class="small text-secondary mt-2">
-      <div>${escapeHtml(Number(latitude).toFixed(5))}, ${escapeHtml(Number(longitude).toFixed(5))}</div>
+      ${city ? `<div>${escapeHtml(city)}</div>` : ""}
+      ${countryLabel ? `<div>${escapeHtml(countryLabel)}</div>` : ""}
     </div>
   `;
 }
@@ -191,7 +196,7 @@ function renderTrainSegment(segment, enrichment, index, mapElementId, initialMap
               <div class="segment-meta-card">
                 <div class="text-secondary small text-uppercase mb-2 d-flex align-items-center gap-2">
                   <i class="bi bi-arrow-up-right-circle-fill text-primary"></i>
-                  <span>Origin station</span>
+                  <span>Departure station</span>
                 </div>
                 <div class="fs-4 fw-semibold">${escapeHtml(segment.originStation || "-")}</div>
                 ${stationMetaLine(enrichment, "origin")}
@@ -199,7 +204,7 @@ function renderTrainSegment(segment, enrichment, index, mapElementId, initialMap
               <div class="segment-meta-card">
                 <div class="text-secondary small text-uppercase mb-2 d-flex align-items-center gap-2">
                   <i class="bi bi-arrow-down-right-circle-fill text-primary"></i>
-                  <span>Destination station</span>
+                  <span>Arrival station</span>
                 </div>
                 <div class="fs-4 fw-semibold">${escapeHtml(segment.destinationStation || "-")}</div>
                 ${stationMetaLine(enrichment, "destination")}

@@ -224,7 +224,8 @@ function renderRecommendationLeafletMap(preview) {
   }
 
   const coordinate = placeCoordinate(preview.place);
-  const fallbackCoordinate = segmentCoordinate(preview.fallbackAirport);
+  const fallbackPoint = preview.fallbackPoint || preview.fallbackAirport;
+  const fallbackCoordinate = segmentCoordinate(fallbackPoint);
   const mapCoordinate = coordinate || fallbackCoordinate;
   if (!mapCoordinate) {
     renderMapFallback(preview.elementId, "Map unavailable for this place.");
@@ -270,19 +271,19 @@ function renderRecommendationLeafletMap(preview) {
     return;
   }
 
-  const airportMarker = L.marker(fallbackCoordinate, {
-    icon: airportPinIcon(LEAFLET_SECONDARY_COLOR)
+  const isTrainFallback = fallbackPoint?.icon === "train";
+  const fallbackMarker = L.marker(fallbackCoordinate, {
+    icon: isTrainFallback ? stationPinIcon(LEAFLET_SECONDARY_COLOR) : airportPinIcon(LEAFLET_SECONDARY_COLOR)
   })
     .bindTooltip(
       [
-        preview.fallbackAirport?.code,
-        preview.fallbackAirport?.name,
+        fallbackPoint?.tooltip || fallbackPoint?.code || fallbackPoint?.name,
         "fallback"
       ].filter(Boolean).join(" · "),
       { direction: "top" }
     )
     .addTo(map);
-  airportLabel(airportMarker, preview.fallbackAirport?.code, "top");
+  airportLabel(fallbackMarker, fallbackPoint?.label || fallbackPoint?.code || fallbackPoint?.name, "top");
 
   L.circleMarker(fallbackCoordinate, {
     radius: 18,

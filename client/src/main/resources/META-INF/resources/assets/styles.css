@@ -6,6 +6,44 @@
   border-radius: var(--trip-radius);
 }
 
+.trip-upload-zone {
+  display: flex;
+  min-height: 180px;
+  cursor: pointer;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px dashed var(--bs-border-color);
+  border-radius: 0.75rem;
+  background: var(--bs-body-bg);
+  padding: 1.25rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.trip-upload-zone:hover,
+.trip-upload-zone-selected,
+.trip-upload-zone-dragover {
+  border-color: var(--bs-primary);
+  background: rgba(var(--bs-primary-rgb), 0.04);
+  box-shadow: 0 0 0 0.25rem rgba(var(--bs-primary-rgb), 0.08);
+}
+
+.trip-upload-zone-dragover {
+  background: rgba(var(--bs-primary-rgb), 0.08);
+}
+
+.trip-upload-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.75rem;
+  background: rgba(var(--bs-primary-rgb), 0.1);
+  color: var(--bs-primary);
+  font-size: 1.4rem;
+}
+
 .trip-list-media {
   width: 100%;
   min-height: 11rem;
