@@ -1,0 +1,32 @@
+# https://stanfordnlp.github.io/CoreNLP/tokensregex.html
+ner = { type: "CLASS", value: "edu.stanford.nlp.ling.CoreAnnotations$NamedEntityTagAnnotation" }
+
+$TRAIN_NUMBER = "/[0-9]{1,4}/"
+$TRAIN_OPERATOR = "/RJX|IC|RJ/"
+
+# VIA Rail Confirmation: TRAIN "TRAIN_NUMBER"
+{
+  ruleType: "tokens",
+  pattern: ([{word:/Train|TRAIN/}] ([{word:$TRAIN_NUMBER}])),
+  action: Annotate($1, ner, "TRAIN_NUMBER"),
+  result: "TRAIN_NUMBER"
+}
+
+# VIA Rail Boarding Pass: Train # "TRAIN_NUMBER"
+{
+  ruleType: "tokens",
+  pattern: ([{word:/Train|TRAIN/}] [{word:/#/}] ([{word:$TRAIN_NUMBER}])),
+  action: Annotate($1, ner, "TRAIN_NUMBER"),
+  result: "TRAIN_NUMBER"
+}
+
+# ÖBB, DB, RegioJet:
+# RJX "TRAIN_NUMBER"
+# IC "TRAIN_NUMBER"
+# RJ "TRAIN_NUMBER"
+{
+  ruleType: "tokens",
+  pattern: (([{word:$TRAIN_OPERATOR}] [{word:$TRAIN_NUMBER}])),
+  action: Annotate($1, ner, "TRAIN_NUMBER"),
+  result: "TRAIN_NUMBER"
+}

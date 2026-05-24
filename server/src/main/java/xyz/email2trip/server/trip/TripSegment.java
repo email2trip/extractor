@@ -160,6 +160,7 @@ public class TripSegment {
 
     public TripSegment(int position, EnrichedTrainSegment segment) {
         this.position = position;
+        this.flightNumber = segment.trainNumber();
         this.departureDate = segment.departureDate();
         this.departureTime = segment.departureTime();
         this.originStation = segment.originStation();
@@ -208,7 +209,7 @@ public class TripSegment {
 
     public TrainExtractionResult.TrainSegment toTrainExtractionSegment() {
         return new TrainExtractionResult.TrainSegment(
-                null,
+                flightNumber,
                 originStation,
                 destinationStation,
                 departureDate,
@@ -257,6 +258,7 @@ public class TripSegment {
 
     public EnrichedTrainSegment toEnrichedTrainSegment() {
         return new EnrichedTrainSegment(
+                flightNumber,
                 originStation,
                 originLatitude,
                 originLongitude,

@@ -31,7 +31,8 @@ public class EmailTextExtractor {
 	}
 
 	private static void removeKnownFooters(Document document) {
-		document.select("#footer, .footer, .footerCell, .footerMetaCellMM, .footerResize").remove();
+		document.select("#footer, .footer, .footerCell, .footerMetaCellMM, .footerResize, "
+				+ ".footer-bg, .mso-footer-bg, .footer-text, .mso-footer-text, .imprint").remove();
 	}
 
 }

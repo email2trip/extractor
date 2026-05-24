@@ -25,15 +25,23 @@ public record TrainExtractionResult(
 
 	private static final Locale ENGLISH = Locale.ENGLISH;
 	private static final int MAX_ROUTE_SPAN = 420;
+	private static final int TRAIN_NUMBER_BEFORE_ORIGIN_DISTANCE = 120;
+	private static final int NUMERIC_TRAIN_NUMBER_AFTER_DESTINATION_DISTANCE = 180;
+	private static final int FALLBACK_TRAIN_NUMBER_BEFORE_ORIGIN_DISTANCE = 220;
+	private static final int DEPARTURE_DATE_AFTER_DESTINATION_DISTANCE = 180;
+	private static final int DEPARTURE_DATE_BEFORE_ORIGIN_DISTANCE = 180;
+	private static final int DEPARTURE_TIME_AFTER_ORIGIN_DISTANCE = 120;
+	private static final int ARRIVAL_TIME_AFTER_DESTINATION_DISTANCE = 120;
 
 	public static TrainExtractionResult from(CoreDocument doc) {
 		List<CoreEntityMention> entityMentions = doc.entityMentions();
 		Set<String> trainStations = distinctEntityTextSetOfType(entityMentions, CustomEntityType.TRAIN_STATION);
+		Set<String> trainNumbers = distinctEntityTextSetOfType(entityMentions, CustomEntityType.TRAIN_NUMBER);
 		return new TrainExtractionResult(
 				inferBookingCode(entityMentions),
 				inferPassenger(entityMentions),
 				inferSegments(entityMentions),
-				new RawTrainExtraction(Set.of(), trainStations));
+				new RawTrainExtraction(trainNumbers, trainStations));
 	}
 
 	private static String inferBookingCode(List<CoreEntityMention> entityMentions) {
@@ -94,13 +102,29 @@ public record TrainExtractionResult(
 			CoreEntityMention destination) {
 		String departureDate = bestDepartureDate(mentions, origin, destination);
 		return new TrainSegment(
-				null,
+				bestTrainNumber(mentions, origin, destination),
 				normalizeStation(origin.text()),
 				normalizeStation(destination.text()),
 				departureDate,
 				bestDepartureTime(mentions, origin, destination),
 				departureDate,
-				firstTimeAfterWithin(mentions, destination, 120));
+				firstTimeAfterWithin(mentions, destination, ARRIVAL_TIME_AFTER_DESTINATION_DISTANCE));
+	}
+
+	private static String bestTrainNumber(List<CoreEntityMention> mentions, CoreEntityMention origin, CoreEntityMention destination) {
+		String trainNumber = lastTrainNumberBeforeWithin(mentions, origin, TRAIN_NUMBER_BEFORE_ORIGIN_DISTANCE);
+		if (trainNumber != null) {
+			return trainNumber;
+		}
+		trainNumber = firstTrainNumberBetween(mentions, origin, destination);
+		if (trainNumber != null) {
+			return trainNumber;
+		}
+		trainNumber = firstNumericTrainNumberAfterWithin(mentions, destination, NUMERIC_TRAIN_NUMBER_AFTER_DESTINATION_DISTANCE);
+		if (trainNumber != null) {
+			return trainNumber;
+		}
+		return lastTrainNumberBeforeWithin(mentions, origin, FALLBACK_TRAIN_NUMBER_BEFORE_ORIGIN_DISTANCE);
 	}
 
 	private static String bestDepartureDate(List<CoreEntityMention> mentions, CoreEntityMention origin, CoreEntityMention destination) {
@@ -108,11 +132,11 @@ public record TrainExtractionResult(
 		if (date != null) {
 			return date;
 		}
-		date = firstDateAfterWithin(mentions, destination, 180);
+		date = firstDateAfterWithin(mentions, destination, DEPARTURE_DATE_AFTER_DESTINATION_DISTANCE);
 		if (date != null) {
 			return date;
 		}
-		return lastDateBeforeWithin(mentions, origin, 180);
+		return lastDateBeforeWithin(mentions, origin, DEPARTURE_DATE_BEFORE_ORIGIN_DISTANCE);
 	}
 
 	private static String bestDepartureTime(List<CoreEntityMention> mentions, CoreEntityMention origin, CoreEntityMention destination) {
@@ -120,7 +144,7 @@ public record TrainExtractionResult(
 		if (time != null) {
 			return time;
 		}
-		return firstTimeAfterWithin(mentions, origin, 120);
+		return firstTimeAfterWithin(mentions, origin, DEPARTURE_TIME_AFTER_ORIGIN_DISTANCE);
 	}
 
 	private static void addOrReplaceRoute(List<TrainSegment> segments, TrainSegment candidate) {
@@ -128,7 +152,7 @@ public record TrainExtractionResult(
 			TrainSegment existing = segments.get(index);
 			if (sameRoute(existing, candidate)) {
 				if (score(candidate) > score(existing)
-						|| score(candidate) == score(existing) && reusesAnotherSegmentTime(segments, existing)) {
+						|| score(candidate) == score(existing) && shouldReplaceEquivalentRoute(segments, existing, candidate)) {
 					segments.set(index, candidate);
 				}
 				return;
@@ -138,6 +162,16 @@ public record TrainExtractionResult(
 			}
 		}
 		segments.add(candidate);
+	}
+
+	private static boolean shouldReplaceEquivalentRoute(
+			List<TrainSegment> segments,
+			TrainSegment existing,
+			TrainSegment candidate) {
+		if (reusesAnotherSegmentTime(segments, existing)) {
+			return true;
+		}
+		return !isPresent(existing.trainNumber()) && isPresent(candidate.trainNumber());
 	}
 
 	private static boolean reusesAnotherSegmentTime(List<TrainSegment> segments, TrainSegment segment) {
@@ -158,6 +192,9 @@ public record TrainExtractionResult(
 
 	private static int score(TrainSegment segment) {
 		int score = 0;
+		if (segment.trainNumber() != null) {
+			score += 2;
+		}
 		if (segment.departureDate() != null) {
 			score += 2;
 		}
@@ -246,6 +283,47 @@ public record TrainExtractionResult(
 			}
 		}
 		return null;
+	}
+
+	private static String firstTrainNumberBetween(List<CoreEntityMention> mentions, CoreEntityMention lowerBound, CoreEntityMention upperBound) {
+		int lower = lowerBound.charOffsets().second;
+		int upper = upperBound.charOffsets().first;
+		for (CoreEntityMention mention : mentions) {
+			if (CustomEntityType.TRAIN_NUMBER.toString().equals(mention.entityType())
+					&& mention.charOffsets().first >= lower
+					&& mention.charOffsets().first <= upper) {
+				return normalizeTrainNumber(mentions, mention);
+			}
+		}
+		return null;
+	}
+
+	private static String firstNumericTrainNumberAfterWithin(List<CoreEntityMention> mentions, CoreEntityMention lowerBound, int maxDistance) {
+		int lower = lowerBound.charOffsets().second;
+		for (CoreEntityMention mention : mentions) {
+			if (CustomEntityType.TRAIN_NUMBER.toString().equals(mention.entityType())
+					&& mention.charOffsets().first >= lower
+					&& mention.charOffsets().first - lower <= maxDistance) {
+				String trainNumber = normalizeTrainNumber(mentions, mention);
+				if (trainNumber.matches("\\d{1,5}")) {
+					return trainNumber;
+				}
+			}
+		}
+		return null;
+	}
+
+	private static String lastTrainNumberBeforeWithin(List<CoreEntityMention> mentions, CoreEntityMention upperBound, int maxDistance) {
+		int upper = upperBound.charOffsets().first;
+		String lastTrainNumber = null;
+		for (CoreEntityMention mention : mentions) {
+			if (CustomEntityType.TRAIN_NUMBER.toString().equals(mention.entityType())
+					&& mention.charOffsets().second <= upper
+					&& upper - mention.charOffsets().second <= maxDistance) {
+				lastTrainNumber = normalizeTrainNumber(mentions, mention);
+			}
+		}
+		return lastTrainNumber;
 	}
 
 	private static String firstDateAfterWithin(List<CoreEntityMention> mentions, CoreEntityMention lowerBound, int maxDistance) {
@@ -385,6 +463,59 @@ public record TrainExtractionResult(
 	private static String normalizePassenger(String value) {
 		String passenger = value.trim().replaceAll("\\s+", " ");
 		return passenger.equals(passenger.toUpperCase(ENGLISH)) ? titleCase(passenger) : passenger;
+	}
+
+	private static String normalizeTrainNumber(List<CoreEntityMention> mentions, CoreEntityMention mention) {
+		String value = mention.text();
+		if (value.matches("[A-Z]{1,4}")) {
+			CoreEntityMention next = nextAdjacentMentionOfType(mentions, mention, CustomEntityType.TRAIN_NUMBER);
+			if (next != null && next.text().matches("\\d{1,5}")) {
+				value = value + " " + next.text();
+			}
+		} else if (value.matches("\\d{1,5}")) {
+			CoreEntityMention previous = previousAdjacentMentionOfType(mentions, mention, CustomEntityType.TRAIN_NUMBER);
+			if (previous != null && previous.text().matches("[A-Z]{1,4}")) {
+				value = previous.text() + " " + value;
+			}
+		}
+		return value.trim().replaceAll("\\s+", " ");
+	}
+
+	private static CoreEntityMention nextAdjacentMentionOfType(
+			List<CoreEntityMention> mentions,
+			CoreEntityMention current,
+			CustomEntityType entityType) {
+		for (CoreEntityMention candidate : mentions) {
+			if (candidate == current || candidate.charOffsets().first < current.charOffsets().second) {
+				continue;
+			}
+			if (candidate.charOffsets().first - current.charOffsets().second > 3) {
+				return null;
+			}
+			if (entityType.toString().equals(candidate.entityType())) {
+				return candidate;
+			}
+		}
+		return null;
+	}
+
+	private static CoreEntityMention previousAdjacentMentionOfType(
+			List<CoreEntityMention> mentions,
+			CoreEntityMention current,
+			CustomEntityType entityType) {
+		CoreEntityMention previous = null;
+		for (CoreEntityMention candidate : mentions) {
+			if (candidate == current || candidate.charOffsets().second > current.charOffsets().first) {
+				continue;
+			}
+			if (entityType.toString().equals(candidate.entityType())) {
+				previous = candidate;
+			}
+		}
+		if (previous == null || current.charOffsets().first - previous.charOffsets().second > 3) {
+			return null;
+		}
+		return previous;
 	}
 
 	private static String titleCase(String value) {

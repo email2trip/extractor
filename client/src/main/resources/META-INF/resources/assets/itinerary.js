@@ -68,6 +68,7 @@ function countryFlagEmoji(countryCode) {
 function segmentSortKey(segment) {
   if (segment.originStation || segment.destinationStation) {
     return [
+      segment.trainNumber || "",
       segment.originStation || "",
       segment.destinationStation || "",
       segment.departureDate || "",
@@ -188,7 +189,7 @@ function renderTrainSegment(segment, enrichment, index, mapElementId, initialMap
                 </span>
                 <span class="segment-header-item">
                   <i class="bi bi-train-front"></i>
-                  <span>Train</span>
+                  <span>${escapeHtml(segment.trainNumber || "Train")}</span>
                 </span>
               </div>
             </div>

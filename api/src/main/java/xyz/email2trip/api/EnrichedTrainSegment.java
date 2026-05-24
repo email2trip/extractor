@@ -1,6 +1,7 @@
 package xyz.email2trip.api;
 
 public record EnrichedTrainSegment(
+        String trainNumber,
         String originStation,
         Double originLatitude,
         Double originLongitude,

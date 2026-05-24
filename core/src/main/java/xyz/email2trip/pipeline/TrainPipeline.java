@@ -51,6 +51,7 @@ public class TrainPipeline {
 				CustomEntityType customEntityType = CustomEntityType.valueOf(em.entityType());
 				switch (customEntityType) {
 					case TRAIN_STATION:
+					case TRAIN_NUMBER:
 					case TRAIN_TICKET_CODE:
 					case PERSON:
 						LOGGER.debug("{}\tEntity:\t{}\t{}", customEntityType.getDisplay(), em.text(), em.entityType());

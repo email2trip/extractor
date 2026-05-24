@@ -59,7 +59,7 @@ public class DatasetTrainExtractionTest {
 	private static void assertSegmentsEqualExpected(List<ExpectedSegment> expected, List<TrainExtractionResult.TrainSegment> actual) {
 		List<ExpectedSegment> normalizedActual = actual.stream()
 				.map(segment -> new ExpectedSegment(
-						null,
+						segment.trainNumber(),
                         segment.originStation(),
                         segment.destinationStation(),
 						segment.departureDate(),
@@ -68,7 +68,7 @@ public class DatasetTrainExtractionTest {
 				.toList();
         List<ExpectedSegment> expectedMvp = expected.stream()
                 .map(segment -> new ExpectedSegment(
-                        null,
+                        segment.trainNumber(),
                         segment.originStation(),
                         segment.destinationStation(),
                         segment.departureDate(),

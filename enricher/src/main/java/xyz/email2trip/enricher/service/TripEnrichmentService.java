@@ -88,6 +88,7 @@ public class TripEnrichmentService {
         TrainStationLocation originLocation = resolveTrainStationLocation(origin);
         TrainStationLocation destinationLocation = resolveTrainStationLocation(destination);
         return new EnrichedTrainSegment(
+                segment.trainNumber(),
                 origin == null ? segment.originStation() : origin.name(),
                 origin == null ? null : origin.latitude(),
                 origin == null ? null : origin.longitude(),
