@@ -5,6 +5,7 @@
 
 const LEAFLET_PRIMARY_COLOR = "#0d6efd";
 const LEAFLET_SECONDARY_COLOR = "#6c757d";
+const TRAIN_NETWORK_COLOR = "#495057";
 const SEGMENT_TILE_LAYER_URL = "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
 const SEGMENT_TILE_LAYER_OPTIONS = {
   subdomains: "abc",
@@ -25,6 +26,7 @@ const RECOMMENDATION_INTEREST_STYLE = {
   NIGHTLIFE: { color: "#6f42c1", iconClass: "bi-moon-stars-fill" },
   RELIGIOUS: { color: "#7a4b1f", iconClass: "bi-building" }
 };
+let canadaTrainNetworkPromise = null;
 
 function mapFallbackMarkup(message) {
   return `
@@ -65,9 +67,74 @@ function fitMapToSegment(map, departureCoordinate, arrivalCoordinate, container)
   });
 }
 
+function fitMapToBounds(map, bounds, container, maxZoom = 6) {
+  const leftOverlayWidth = overlayPaddingLeft(container);
+  map.fitBounds(bounds, {
+    paddingTopLeft: [leftOverlayWidth, 24],
+    paddingBottomRight: [24, 24],
+    maxZoom
+  });
+}
+
+function fitMapToSegmentWidth(map, departureCoordinate, arrivalCoordinate, container) {
+  fitMapToBounds(map, L.latLngBounds([departureCoordinate, arrivalCoordinate]), container, 9);
+}
+
 function overlayPaddingLeft(container) {
   const overlay = container.closest(".segment-map-card")?.querySelector(".segment-overlay");
   return overlay ? overlay.getBoundingClientRect().width + 32 : 48;
+}
+
+function isCanadaTrainSegment(segment) {
+  return segment.originStation?.countryCode === "CA"
+    && segment.destinationStation?.countryCode === "CA";
+}
+
+async function loadCanadaTrainNetwork() {
+  if (!canadaTrainNetworkPromise) {
+    canadaTrainNetworkPromise = fetch("/api/train-networks/ca/shapes")
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`Train network request failed with status ${response.status}`);
+        }
+        return response.json();
+      });
+  }
+  return canadaTrainNetworkPromise;
+}
+
+function shapeCoordinates(shape) {
+  return (shape?.points || [])
+    .filter((point) => point?.latitude != null && point?.longitude != null)
+    .map((point) => [point.latitude, point.longitude]);
+}
+
+function trainNetworkBounds(shapes) {
+  const bounds = L.latLngBounds([]);
+  (shapes || []).forEach((shape) => {
+    const coordinates = shapeCoordinates(shape);
+    if (coordinates.length < 2) {
+      return;
+    }
+    coordinates.forEach((coordinate) => bounds.extend(coordinate));
+  });
+  return bounds.isValid() ? bounds : null;
+}
+
+function drawTrainNetwork(map, shapes) {
+  const layerGroup = L.layerGroup().addTo(map);
+  (shapes || []).forEach((shape) => {
+    const coordinates = shapeCoordinates(shape);
+    if (coordinates.length < 2) {
+      return;
+    }
+    L.polyline(coordinates, {
+      color: TRAIN_NETWORK_COLOR,
+      weight: 2,
+      opacity: 0.38,
+      interactive: false
+    }).addTo(layerGroup);
+  });
 }
 
 function airportLabel(marker, code, direction) {
@@ -150,7 +217,7 @@ function centerMapOnPointWithOverlay(map, coordinate, container, zoom = 14) {
   });
 }
 
-function renderSegmentMap(segment) {
+async function renderSegmentMap(segment) {
   const container = document.getElementById(segment.elementId);
   if (!container) {
     return;
@@ -183,6 +250,17 @@ function renderSegmentMap(segment) {
   L.tileLayer(SEGMENT_TILE_LAYER_URL, SEGMENT_TILE_LAYER_OPTIONS).addTo(map);
   L.control.zoom({ position: "topright" }).addTo(map);
 
+  let networkShapes = null;
+  let networkBounds = null;
+  if (isTrainSegment && isCanadaTrainSegment(segment)) {
+    try {
+      networkShapes = await loadCanadaTrainNetwork();
+      networkBounds = trainNetworkBounds(networkShapes);
+    } catch (error) {
+      console.warn("Failed to load Canada train network shapes", error);
+    }
+  }
+
   const departureMarker = L.marker(departureCoordinate, {
     icon: isTrainSegment ? stationPinIcon(LEAFLET_PRIMARY_COLOR) : airportPinIcon(LEAFLET_PRIMARY_COLOR)
   })
@@ -200,6 +278,12 @@ function renderSegmentMap(segment) {
       : `${segment.arrivalAirport.code} · ${segment.arrivalAirport.name || ""}`.trim())
     .addTo(map);
   airportLabel(arrivalMarker, isTrainSegment ? segment.destinationStation.name : segment.arrivalAirport.code, "top");
+
+  if (networkBounds) {
+    fitMapToSegmentWidth(map, departureCoordinate, arrivalCoordinate, container);
+    drawTrainNetwork(map, networkShapes);
+    return;
+  }
 
   L.polyline([departureCoordinate, arrivalCoordinate], {
     color: LEAFLET_PRIMARY_COLOR,
@@ -306,7 +390,12 @@ window.segmentMaps = {
       segments.forEach((segment) => renderMapFallback(segment.elementId, "Leaflet failed to load."));
       return;
     }
-    segments.forEach(renderSegmentMap);
+    segments.forEach((segment) => {
+      renderSegmentMap(segment).catch((error) => {
+        console.error("Failed to render segment map", error);
+        renderMapFallback(segment.elementId, "Map unavailable for this segment.");
+      });
+    });
   },
   renderRecommendationPlace(preview) {
     if (!preview) {

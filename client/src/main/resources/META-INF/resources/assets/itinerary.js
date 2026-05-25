@@ -153,12 +153,14 @@ function mapPreviewData(elementId, enrichment) {
       originStation: {
         name: enrichment.originStation,
         latitude: enrichment.originLatitude,
-        longitude: enrichment.originLongitude
+        longitude: enrichment.originLongitude,
+        countryCode: enrichment.originCountryCode
       },
       destinationStation: {
         name: enrichment.destinationStation,
         latitude: enrichment.destinationLatitude,
-        longitude: enrichment.destinationLongitude
+        longitude: enrichment.destinationLongitude,
+        countryCode: enrichment.destinationCountryCode
       }
     };
   }
