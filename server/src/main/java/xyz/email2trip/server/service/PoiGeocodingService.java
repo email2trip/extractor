@@ -11,16 +11,21 @@ import xyz.email2trip.api.RecommendationPlace;
 import xyz.email2trip.api.TripRecommendationResponse;
 import xyz.email2trip.server.config.NominatimProperties;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Service
 public class PoiGeocodingService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(PoiGeocodingService.class);
+    private static final Pattern PARENTHESIZED_TEXT = Pattern.compile("\\(([^()]*)\\)");
+    private static final Pattern DASH_QUALIFIER = Pattern.compile("\\s+[-–—]\\s+");
     private final RestClient nominatimRestClient;
     private final NominatimProperties properties;
     private final NominatimRequestScheduler requestScheduler;
@@ -105,7 +110,17 @@ public class PoiGeocodingService {
     }
 
     private Optional<Coordinates> performLookup(String placeName, String city, String country) {
-        String query = "%s, %s, %s".formatted(placeName.trim(), city.trim(), country.trim());
+        for (String placeNameCandidate : geocodingPlaceNameCandidates(placeName)) {
+            Optional<Coordinates> coordinates = search(placeNameCandidate, city, country);
+            if (coordinates.isPresent()) {
+                return coordinates;
+            }
+        }
+        return Optional.empty();
+    }
+
+    private Optional<Coordinates> search(String placeName, String city, String country) {
+        String query = "%s, %s, %s".formatted(placeName, city.trim(), country.trim());
         LOGGER.info("Geocoding query: {}", query);
         NominatimSearchResult[] results = nominatimRestClient.get()
                 .uri(uriBuilder -> uriBuilder
@@ -141,12 +156,53 @@ public class PoiGeocodingService {
         return Optional.of(new Coordinates(latitude, longitude));
     }
 
+    static List<String> geocodingPlaceNameCandidates(String placeName) {
+        if (placeName == null || placeName.isBlank()) {
+            return List.of();
+        }
+
+        List<String> candidates = new ArrayList<>();
+        addCandidate(candidates, placeName);
+        addCandidate(candidates, PARENTHESIZED_TEXT.matcher(placeName).replaceAll(""));
+        addDashQualifierCandidates(candidates, placeName);
+
+        Matcher matcher = PARENTHESIZED_TEXT.matcher(placeName);
+        while (matcher.find()) {
+            addCandidate(candidates, matcher.group(1));
+        }
+
+        return List.copyOf(candidates);
+    }
+
+    private static void addDashQualifierCandidates(List<String> candidates, String placeName) {
+        String[] parts = DASH_QUALIFIER.split(placeName);
+        if (parts.length < 2) {
+            return;
+        }
+
+        addCandidate(candidates, String.join(" ", parts));
+        for (String part : parts) {
+            addCandidate(candidates, part);
+        }
+    }
+
+    private static void addCandidate(List<String> candidates, String value) {
+        String candidate = normalizeWhitespace(value);
+        if (!candidate.isBlank() && !candidates.contains(candidate)) {
+            candidates.add(candidate);
+        }
+    }
+
     private String cacheKey(String placeName, String city, String country) {
         return normalize(placeName) + "|" + normalize(city) + "|" + normalize(country);
     }
 
     private String normalize(String value) {
-        return value == null ? "" : value.trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+        return normalizeWhitespace(value).toLowerCase(Locale.ROOT);
+    }
+
+    private static String normalizeWhitespace(String value) {
+        return value == null ? "" : value.trim().replaceAll("\\s+", " ");
     }
 
     private boolean isBlank(String value) {
