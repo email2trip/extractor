@@ -9,24 +9,5 @@
       "departureDate": "2022-07-17",
       "departureTime": "08:35"
     }
-  ],
-  "raw": {
-    "flightNumbers": [
-      "AC8633"
-    ],
-    "airportCodes": [
-      "LGA",
-      "YUL"
-    ],
-    "airportNames": [
-      "LaGuardia"
-    ],
-    "airlineNames": [
-      "Air Canada"
-    ],
-    "persons": [
-      "Martin Miles Young",
-      "Max"
-    ]
-  }
+  ]
 }

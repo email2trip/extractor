@@ -5,7 +5,6 @@ import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.api.Assumptions;
-import xyz.email2trip.model.CustomEntityType;
 import xyz.email2trip.model.FlightExtractionResult;
 import xyz.email2trip.pipeline.FlightExtractionService;
 
@@ -50,24 +49,7 @@ public class DatasetFlightExtractionTest {
         Assertions.assertAll(rawFilename,
                 () -> Assertions.assertEquals(expected.passenger(), actual.passenger()),
                 () -> Assertions.assertEquals(expected.pnr(), actual.pnr()),
-                () -> assertSegmentsEquals(expected.segments(), actual.segments()),
-                () -> assertSetEquals(CustomEntityType.AIRPORT_CODE.toString(), expected.airportCodes(), Set.copyOf(actual.raw().airportCodes())),
-                () -> assertSetEquals(CustomEntityType.FLIGHT_NUMBER.toString(), expected.flightNumbers(), Set.copyOf(actual.raw().flightNumbers())));
-    }
-
-    private static void assertSetEquals(String fieldName, Set<String> expected, Set<String> actual) {
-        Set<String> missing = new TreeSet<>(expected);
-        missing.removeAll(actual);
-        Set<String> extra = new TreeSet<>(actual);
-        extra.removeAll(expected);
-        Assertions.assertTrue(missing.isEmpty() && extra.isEmpty(),
-                """
-                %s mismatch.
-                Expected: %s
-                Actual: %s
-                Missing: %s
-                Extra: %s
-                """.formatted(fieldName, expected, actual, missing, extra));
+                () -> assertSegmentsEquals(expected.segments(), actual.segments()));
     }
 
     private static void assertSegmentsEquals(List<ExpectedSegment> expected, List<FlightExtractionResult.FlightSegment> actual) {
@@ -105,9 +87,6 @@ public class DatasetFlightExtractionTest {
             String rawFilename = getColumn(columns, headerIndexes, "raw_filename");
             ExpectedFlightExtractionBuilder builder = builders.computeIfAbsent(rawFilename,
                     ignored -> new ExpectedFlightExtractionBuilder());
-            builder.addAirportCode(getColumn(columns, headerIndexes, "origin_airport"));
-            builder.addAirportCode(getColumn(columns, headerIndexes, "destination_airport"));
-            builder.addFlightNumber(getColumn(columns, headerIndexes, "flight_code"));
             builder.setPnr(getColumn(columns, headerIndexes, "booking"));
             builder.setPassenger(getColumn(columns, headerIndexes, "passenger_name"));
             builder.addSegment(
@@ -157,8 +136,6 @@ public class DatasetFlightExtractionTest {
     private record ExpectedFlightExtraction(
             String pnr,
             String passenger,
-            Set<String> airportCodes,
-            Set<String> flightNumbers,
             List<ExpectedSegment> segments
     ) {
     }
@@ -175,8 +152,6 @@ public class DatasetFlightExtractionTest {
     private static class ExpectedFlightExtractionBuilder {
 
         private String pnr, passenger;
-        private final Set<String> airportCodes = new LinkedHashSet<>();
-        private final Set<String> flightNumbers = new LinkedHashSet<>();
         private final List<ExpectedSegment> segments = new ArrayList<>();
 
         private void setPnr(String pnr) {
@@ -201,14 +176,6 @@ public class DatasetFlightExtractionTest {
             Assertions.assertEquals(this.passenger, passenger);
         }
 
-        private void addAirportCode(String airportCode) {
-            addIfPresent(airportCodes, airportCode);
-        }
-
-        private void addFlightNumber(String flightNumber) {
-            addIfPresent(flightNumbers, flightNumber);
-        }
-
         private void addSegment(String flightNumber, String departureAirport, String arrivalAirport, String departureDate, String departureTime) {
             if (isPresent(flightNumber) && isPresent(departureAirport) && isPresent(arrivalAirport)) {
                 segments.add(new ExpectedSegment(flightNumber, departureAirport, arrivalAirport, departureDate, departureTime));
@@ -219,15 +186,7 @@ public class DatasetFlightExtractionTest {
             return new ExpectedFlightExtraction(
                     pnr,
                     passenger,
-                    Set.copyOf(airportCodes),
-                    Set.copyOf(flightNumbers),
                     List.copyOf(segments));
-        }
-
-        private static void addIfPresent(Set<String> values, String value) {
-            if (value != null && !value.isBlank()) {
-                values.add(value);
-            }
         }
 
         private static boolean isPresent(String value) {

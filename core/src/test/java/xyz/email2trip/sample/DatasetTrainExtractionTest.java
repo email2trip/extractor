@@ -60,20 +60,18 @@ public class DatasetTrainExtractionTest {
 		List<ExpectedSegment> normalizedActual = actual.stream()
 				.map(segment -> new ExpectedSegment(
 						segment.trainNumber(),
-                        segment.originStation(),
-                        segment.destinationStation(),
+						segment.originStation(),
+						segment.destinationStation(),
 						segment.departureDate(),
-						segment.departureTime(),
-						null))
-				.toList();
+						segment.departureTime()))
+					.toList();
         List<ExpectedSegment> expectedMvp = expected.stream()
                 .map(segment -> new ExpectedSegment(
                         segment.trainNumber(),
                         segment.originStation(),
                         segment.destinationStation(),
                         segment.departureDate(),
-						segment.departureTime(),
-						null))
+						segment.departureTime()))
 				.toList();
 		Assertions.assertEquals(expectedMvp, normalizedActual);
 	}
@@ -108,8 +106,7 @@ public class DatasetTrainExtractionTest {
                     getColumn(columns, headerIndexes, "origin_airport"),
                     getColumn(columns, headerIndexes, "destination_airport"),
                     getColumn(columns, headerIndexes, "date"),
-                    getColumn(columns, headerIndexes, "depart_time"),
-                    getColumn(columns, headerIndexes, "arrival_time"));
+                    getColumn(columns, headerIndexes, "depart_time"));
         }
         Assertions.assertFalse(builders.isEmpty(), "No supported train rows found in " + DATASET_CSV_PATH);
         Map<String, ExpectedTrainExtraction> expectedByFile = new LinkedHashMap<>();
@@ -130,7 +127,6 @@ public class DatasetTrainExtractionTest {
                 "destination_airport",
                 "date",
                 "depart_time",
-                "arrival_time",
                 "passenger_name",
                 "flight_code",
                 "raw_filename");
@@ -184,8 +180,7 @@ public class DatasetTrainExtractionTest {
             String originStation,
             String destinationStation,
             String departureDate,
-            String departureTime,
-            String arrivalTime
+            String departureTime
     ) {
     }
 
@@ -206,15 +201,14 @@ public class DatasetTrainExtractionTest {
             }
         }
 
-        private void addSegment(String trainNumber, String originStation, String destinationStation, String departureDate, String departureTime, String arrivalTime) {
+        private void addSegment(String trainNumber, String originStation, String destinationStation, String departureDate, String departureTime) {
             if (isPresent(originStation) && isPresent(destinationStation)) {
                 segments.add(new ExpectedSegment(
                         emptyToNull(trainNumber),
                         originStation,
                         destinationStation,
                         emptyToNull(departureDate),
-                        emptyToNull(departureTime),
-                        emptyToNull(arrivalTime)));
+                        emptyToNull(departureTime)));
             }
         }
 

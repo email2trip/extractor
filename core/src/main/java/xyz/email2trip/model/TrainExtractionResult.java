@@ -10,17 +10,13 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 public record TrainExtractionResult(
 		String bookingCode,
 		String passenger,
-		List<TrainSegment> segments,
-		RawTrainExtraction raw
+		List<TrainSegment> segments
 ) {
 
 	private static final Locale ENGLISH = Locale.ENGLISH;
@@ -35,13 +31,10 @@ public record TrainExtractionResult(
 
 	public static TrainExtractionResult from(CoreDocument doc) {
 		List<CoreEntityMention> entityMentions = doc.entityMentions();
-		Set<String> trainStations = distinctEntityTextSetOfType(entityMentions, CustomEntityType.TRAIN_STATION);
-		Set<String> trainNumbers = distinctEntityTextSetOfType(entityMentions, CustomEntityType.TRAIN_NUMBER);
 		return new TrainExtractionResult(
 				inferBookingCode(entityMentions),
 				inferPassenger(entityMentions),
-				inferSegments(entityMentions),
-				new RawTrainExtraction(trainNumbers, trainStations));
+				inferSegments(entityMentions));
 	}
 
 	private static String inferBookingCode(List<CoreEntityMention> entityMentions) {
@@ -61,7 +54,7 @@ public record TrainExtractionResult(
 		List<CoreEntityMention> stations = mentionsOfType(entityMentions, CustomEntityType.TRAIN_STATION).stream()
 				.filter(TrainExtractionResult::isLikelyStationMention)
 				.toList();
-		List<TrainSegment> segments = new ArrayList<>();
+		List<InferredTrainSegment> segments = new ArrayList<>();
 		for (int originIndex = 0; originIndex + 1 < stations.size(); originIndex++) {
 			CoreEntityMention origin = stations.get(originIndex);
 			CoreEntityMention destination = nextDistinctStation(stations, originIndex);
@@ -72,17 +65,19 @@ public record TrainExtractionResult(
 			if (routeSpan < 0 || routeSpan > MAX_ROUTE_SPAN) {
 				continue;
 			}
-			TrainSegment segment = buildSegment(entityMentions, origin, destination);
+			InferredTrainSegment segment = buildSegment(entityMentions, origin, destination);
 			if (hasUsefulRouteData(segment)) {
 				addOrReplaceRoute(segments, segment);
 			}
 		}
 		segments.sort(Comparator
-				.comparing(TrainSegment::departureDate, Comparator.nullsLast(String::compareTo))
-				.thenComparing(TrainSegment::departureTime, Comparator.nullsLast(String::compareTo))
-				.thenComparing(TrainSegment::originStation, Comparator.nullsLast(String::compareTo))
-				.thenComparing(TrainSegment::destinationStation, Comparator.nullsLast(String::compareTo)));
-		return List.copyOf(segments);
+				.comparing(InferredTrainSegment::departureDate, Comparator.nullsLast(String::compareTo))
+				.thenComparing(InferredTrainSegment::departureTime, Comparator.nullsLast(String::compareTo))
+				.thenComparing(InferredTrainSegment::originStation, Comparator.nullsLast(String::compareTo))
+				.thenComparing(InferredTrainSegment::destinationStation, Comparator.nullsLast(String::compareTo)));
+		return segments.stream()
+				.map(InferredTrainSegment::segment)
+				.toList();
 	}
 
 	private static CoreEntityMention nextDistinctStation(List<CoreEntityMention> stations, int originIndex) {
@@ -96,18 +91,18 @@ public record TrainExtractionResult(
 		return null;
 	}
 
-	private static TrainSegment buildSegment(
+	private static InferredTrainSegment buildSegment(
 			List<CoreEntityMention> mentions,
 			CoreEntityMention origin,
 			CoreEntityMention destination) {
 		String departureDate = bestDepartureDate(mentions, origin, destination);
-		return new TrainSegment(
-				bestTrainNumber(mentions, origin, destination),
-				normalizeStation(origin.text()),
-				normalizeStation(destination.text()),
-				departureDate,
-				bestDepartureTime(mentions, origin, destination),
-				departureDate,
+		return new InferredTrainSegment(
+				new TrainSegment(
+						bestTrainNumber(mentions, origin, destination),
+						normalizeStation(origin.text()),
+						normalizeStation(destination.text()),
+						departureDate,
+						bestDepartureTime(mentions, origin, destination)),
 				firstTimeAfterWithin(mentions, destination, ARRIVAL_TIME_AFTER_DESTINATION_DISTANCE));
 	}
 
@@ -147,9 +142,9 @@ public record TrainExtractionResult(
 		return firstTimeAfterWithin(mentions, origin, DEPARTURE_TIME_AFTER_ORIGIN_DISTANCE);
 	}
 
-	private static void addOrReplaceRoute(List<TrainSegment> segments, TrainSegment candidate) {
+	private static void addOrReplaceRoute(List<InferredTrainSegment> segments, InferredTrainSegment candidate) {
 		for (int index = 0; index < segments.size(); index++) {
-			TrainSegment existing = segments.get(index);
+			InferredTrainSegment existing = segments.get(index);
 			if (sameRoute(existing, candidate)) {
 				if (score(candidate) > score(existing)
 						|| score(candidate) == score(existing) && shouldReplaceEquivalentRoute(segments, existing, candidate)) {
@@ -165,20 +160,20 @@ public record TrainExtractionResult(
 	}
 
 	private static boolean shouldReplaceEquivalentRoute(
-			List<TrainSegment> segments,
-			TrainSegment existing,
-			TrainSegment candidate) {
+			List<InferredTrainSegment> segments,
+			InferredTrainSegment existing,
+			InferredTrainSegment candidate) {
 		if (reusesAnotherSegmentTime(segments, existing)) {
 			return true;
 		}
 		return !isPresent(existing.trainNumber()) && isPresent(candidate.trainNumber());
 	}
 
-	private static boolean reusesAnotherSegmentTime(List<TrainSegment> segments, TrainSegment segment) {
+	private static boolean reusesAnotherSegmentTime(List<InferredTrainSegment> segments, InferredTrainSegment segment) {
 		if (segment.departureTime() == null) {
 			return false;
 		}
-		for (TrainSegment other : segments) {
+		for (InferredTrainSegment other : segments) {
 			if (other == segment || sameRoute(other, segment)) {
 				continue;
 			}
@@ -190,7 +185,7 @@ public record TrainExtractionResult(
 		return false;
 	}
 
-	private static int score(TrainSegment segment) {
+	private static int score(InferredTrainSegment segment) {
 		int score = 0;
 		if (segment.trainNumber() != null) {
 			score += 2;
@@ -207,31 +202,30 @@ public record TrainExtractionResult(
 		return score;
 	}
 
-	private static boolean hasUsefulRouteData(TrainSegment segment) {
+	private static boolean hasUsefulRouteData(InferredTrainSegment segment) {
 		return isPresent(segment.originStation())
 				&& isPresent(segment.destinationStation())
 				&& !segment.originStation().equalsIgnoreCase(segment.destinationStation())
 				&& (segment.departureDate() != null || segment.departureTime() != null);
 	}
 
-	private static boolean sameRoute(TrainSegment left, TrainSegment right) {
+	private static boolean sameRoute(InferredTrainSegment left, InferredTrainSegment right) {
 		return safeEquals(left.originStation(), right.originStation())
 				&& safeEquals(left.destinationStation(), right.destinationStation());
 	}
 
-	private static boolean isReverseRoute(TrainSegment left, TrainSegment right) {
+	private static boolean isReverseRoute(InferredTrainSegment left, InferredTrainSegment right) {
 		return safeEquals(left.originStation(), right.destinationStation())
 				&& safeEquals(left.destinationStation(), right.originStation());
 	}
 
-	private static boolean sharesAnyTime(TrainSegment left, TrainSegment right) {
-		Set<String> leftTimes = presentValues(left.departureTime(), left.arrivalTime());
-		Set<String> rightTimes = presentValues(right.departureTime(), right.arrivalTime());
-		return leftTimes.stream().anyMatch(rightTimes::contains);
+	private static boolean sharesAnyTime(InferredTrainSegment left, InferredTrainSegment right) {
+		return presentValues(left.departureTime(), left.arrivalTime()).stream()
+				.anyMatch(presentValues(right.departureTime(), right.arrivalTime())::contains);
 	}
 
-	private static Set<String> presentValues(String... values) {
-		Set<String> present = new LinkedHashSet<>();
+	private static List<String> presentValues(String... values) {
+		List<String> present = new ArrayList<>();
 		for (String value : values) {
 			if (isPresent(value)) {
 				present.add(value);
@@ -445,13 +439,6 @@ public record TrainExtractionResult(
 				.toList();
 	}
 
-	private static Set<String> distinctEntityTextSetOfType(List<CoreEntityMention> entityMentions, CustomEntityType entityType) {
-		return entityMentions.stream()
-				.filter(entityMention -> entityType.toString().equals(entityMention.entityType()))
-				.map(CoreEntityMention::text)
-				.collect(Collectors.toCollection(LinkedHashSet::new));
-	}
-
 	private static String normalizeStation(String value) {
 		return value
 				.replaceAll("\\bGl\\.\\s*\\d+(?:-\\d+)?\\b", "")
@@ -549,15 +536,33 @@ public record TrainExtractionResult(
 			String originStation,
 			String destinationStation,
 			String departureDate,
-			String departureTime,
-			String arrivalDate,
-			String arrivalTime
+			String departureTime
 	) {
 	}
 
-	public record RawTrainExtraction(
-			Set<String> trainNumbers,
-			Set<String> trainStations
+	private record InferredTrainSegment(
+			TrainSegment segment,
+			String arrivalTime
 	) {
+
+		private String trainNumber() {
+			return segment.trainNumber();
+		}
+
+		private String originStation() {
+			return segment.originStation();
+		}
+
+		private String destinationStation() {
+			return segment.destinationStation();
+		}
+
+		private String departureDate() {
+			return segment.departureDate();
+		}
+
+		private String departureTime() {
+			return segment.departureTime();
+		}
 	}
 }

@@ -11,7 +11,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Set;
 import tools.jackson.databind.ObjectMapper;
 
 public class FlightExtractionTest {
@@ -41,9 +40,6 @@ public class FlightExtractionTest {
 		Assertions.assertEquals("1ABCDE", extraction.pnr());
 		Assertions.assertEquals("Martin Miles Young", extraction.passenger());
 		Assertions.assertEquals(List.of(new FlightSegment("AC8633", "LGA", "YUL", "2022-07-17", "08:35")), extraction.segments());
-		Assertions.assertEquals(Set.of("AC8633"), extraction.raw().flightNumbers());
-		Assertions.assertEquals(Set.of("LGA", "YUL"), extraction.raw().airportCodes());
-		Assertions.assertEquals(Set.of("Martin Miles Young"), extraction.raw().persons());
 	}
 
 	@Test
@@ -53,9 +49,6 @@ public class FlightExtractionTest {
 		Assertions.assertEquals("1ABCDE", extraction.pnr());
 		Assertions.assertEquals("Martin Miles Young", extraction.passenger());
 		Assertions.assertEquals(List.of(new FlightSegment("AC8633", "LGA", "YUL", "2022-07-17", "08:35")), extraction.segments());
-		Assertions.assertEquals(Set.of("AC8633"), extraction.raw().flightNumbers());
-		Assertions.assertEquals(Set.of("LGA", "YUL"), extraction.raw().airportCodes());
-		Assertions.assertEquals(Set.of("Martin Miles Young", "Max"), extraction.raw().persons());
 	}
 
 	@Test

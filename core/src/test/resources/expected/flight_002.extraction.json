@@ -9,25 +9,5 @@
       "departureDate": "2026-01-28",
       "departureTime": "12:40"
     }
-  ],
-  "raw": {
-    "flightNumbers": [
-      "OS136"
-    ],
-    "airportCodes": [
-      "ZRH",
-      "VIE"
-    ],
-    "airportNames": [
-      "Vienna"
-    ],
-    "airlineNames": [
-      "Air Canada",
-      "Austrian Airlines"
-    ],
-    "persons": [
-      "Martin Miles Young",
-      "Max"
-    ]
-  }
+  ]
 }

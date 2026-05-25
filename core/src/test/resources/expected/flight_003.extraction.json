@@ -16,26 +16,5 @@
       "departureDate": "2026-01-22",
       "departureTime": "20:10"
     }
-  ],
-  "raw": {
-    "flightNumbers": [
-      "OS361",
-      "OS368"
-    ],
-    "airportCodes": [
-      "VIE",
-      "CDG"
-    ],
-    "airportNames": [
-      "Charles de Gaulle"
-    ],
-    "airlineNames": [
-      "Air Canada",
-      "Austrian Airlines"
-    ],
-    "persons": [
-      "Martin Miles Young",
-      "Max"
-    ]
-  }
+  ]
 }

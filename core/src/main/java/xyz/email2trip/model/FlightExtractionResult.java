@@ -11,17 +11,13 @@ import java.time.format.DateTimeFormatterBuilder;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 public record FlightExtractionResult(
 		String pnr,
 		String passenger,
-		List<FlightSegment> segments,
-		RawFlightExtraction raw
+		List<FlightSegment> segments
 ) {
 
 	private static final DateTimeFormatter COMPACT_DATE_FORMATTER =
@@ -33,14 +29,6 @@ public record FlightExtractionResult(
 	public static FlightExtractionResult from(CoreDocument doc) {
 		List<CoreEntityMention> entityMentions = doc.entityMentions();
 		List<FlightSegment> segments = inferSegments(entityMentions);
-		// Datos RAW donde se indica en sets lo identificado
-		Set<String> flightNumbers = segments.stream()
-				.map(FlightSegment::flightNumber)
-				.collect(Collectors.toSet());
-		Set<String> airportCodes = distinctEntityTextSetOfType(entityMentions, CustomEntityType.AIRPORT_CODE);
-		Set<String> airportNames = distinctEntityTextSetOfType(entityMentions, CustomEntityType.AIRPORT_NAME);
-		Set<String> airlineNames = distinctEntityTextSetOfType(entityMentions, CustomEntityType.AIRLINE_NAME);
-		Set<String> persons = distinctEntityTextSetOfType(entityMentions, CustomEntityType.PERSON);
 		// Datos concretos y relevantes
 		// Por ahora el primer PNR_CODE que aparece. Podría ser elegir la de mayor confidence
 		String pnr = inferPnr(entityMentions);
@@ -50,8 +38,7 @@ public record FlightExtractionResult(
 		return new FlightExtractionResult(
 				pnr,
 				passenger,
-				segments,
-				new RawFlightExtraction(flightNumbers, airportCodes, airportNames, airlineNames, persons));
+				segments);
 	}
 
 	/**
@@ -362,10 +349,6 @@ public record FlightExtractionResult(
 		return entityTexts;
 	}
 
-	private static Set<String> distinctEntityTextSetOfType(List<CoreEntityMention> entityMentions, CustomEntityType entityType) {
-		return new HashSet<>(distinctEntityTextsOfType(entityMentions, entityType));
-	}
-
 	/**
 	 * Toma las entidades más cercanas al vuelo dentro del bloque para evitar mezclar tramos previos en el mismo mail.
 	 */
@@ -557,15 +540,6 @@ public record FlightExtractionResult(
 			String arrivalAirport,
 			String departureDate,
 			String departureTime
-	) {
-	}
-
-	public record RawFlightExtraction(
-			Set<String> flightNumbers,
-			Set<String> airportCodes,
-			Set<String> airportNames,
-			Set<String> airlineNames,
-			Set<String> persons
 	) {
 	}
 

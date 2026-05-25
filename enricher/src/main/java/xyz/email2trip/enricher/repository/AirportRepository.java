@@ -40,7 +40,7 @@ public class AirportRepository extends AbstractCsvLookupRepository<AirportLookup
                 AirportLookupRecord candidate = new AirportLookupRecord(
                         iataCode,
                         cleanValue(valueAt(columns, indexesByHeader, "name")),
-                        cleanValue(valueAt(columns, indexesByHeader, "municipality")),
+                        cleanMunicipality(valueAt(columns, indexesByHeader, "municipality")),
                         normalizeCode(valueAt(columns, indexesByHeader, "iso_country")),
                         countryName(normalizeCode(valueAt(columns, indexesByHeader, "iso_country"))),
                         parseCoordinate(valueAt(columns, indexesByHeader, "latitude_deg")),
@@ -89,6 +89,15 @@ public class AirportRepository extends AbstractCsvLookupRepository<AirportLookup
         } catch (NumberFormatException ex) {
             return null;
         }
+    }
+
+    private static String cleanMunicipality(String value) {
+        String municipality = cleanValue(value);
+        if (municipality == null) {
+            return null;
+        }
+        String withoutQualifier = municipality.replaceFirst("\\s*\\([^)]*\\)\\s*$", "").trim();
+        return withoutQualifier.isBlank() ? null : withoutQualifier;
     }
 
     private static String countryName(String countryCode) {

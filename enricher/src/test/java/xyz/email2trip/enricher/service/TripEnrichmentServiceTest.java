@@ -13,7 +13,6 @@ import xyz.email2trip.model.FlightExtractionResult;
 import xyz.email2trip.model.TrainExtractionResult;
 
 import java.util.List;
-import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -46,8 +45,7 @@ class TripEnrichmentServiceTest {
                         new FlightExtractionResult.FlightSegment(
                                 "AC1795", "YQB", "YYZ", "2022-07-24", "10:50"),
                         new FlightExtractionResult.FlightSegment(
-                                "AC8909", "YYZ", "ORD", "2022-07-24", "14:55")),
-                new FlightExtractionResult.RawFlightExtraction(Set.of(), Set.of(), Set.of(), Set.of(), Set.of())
+                                "AC8909", "YYZ", "ORD", "2022-07-24", "14:55"))
         );
 
         TripEnrichment enrichment = service.enrich(extraction);
@@ -83,10 +81,7 @@ class TripEnrichmentServiceTest {
                         "EDMONTON",
                         "VANCOUVER",
                         "2016-08-23",
-                        "07:37",
-                        null,
-                        null)),
-                new TrainExtractionResult.RawTrainExtraction(Set.of(), Set.of("EDMONTON", "VANCOUVER"))
+                        "07:37"))
         );
 
         TrainTripEnrichment enrichment = service.enrich(extraction);

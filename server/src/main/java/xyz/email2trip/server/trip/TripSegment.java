@@ -213,9 +213,7 @@ public class TripSegment {
                 originStation,
                 destinationStation,
                 departureDate,
-                departureTime,
-                null,
-                null
+                departureTime
         );
     }
 

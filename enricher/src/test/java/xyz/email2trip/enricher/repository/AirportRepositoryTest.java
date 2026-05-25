@@ -32,6 +32,13 @@ class AirportRepositoryTest {
     }
 
     @Test
+    void shouldRemoveTrailingParentheticalQualifierFromMunicipality() {
+        AirportLookupRecord airport = repository.findByIataCode("CDG").orElseThrow();
+        assertEquals("Paris", airport.city());
+        assertEquals("France", airport.countryName());
+    }
+
+    @Test
     void shouldReturnEmptyForUnknownAirportCode() {
         assertTrue(repository.findByIataCode("PB").isEmpty());
     }

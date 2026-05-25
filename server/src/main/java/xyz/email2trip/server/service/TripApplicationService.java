@@ -162,9 +162,9 @@ public class TripApplicationService {
         if (segments.isEmpty()) {
             throw new IllegalArgumentException("The uploaded email did not produce any flight segments.");
         }
-        EnrichedFlightSegment finalSegment = segments.getLast();
-        String finalCity = finalSegment.arrivalAirport() == null ? null : finalSegment.arrivalAirport().city();
-        String finalCountry = finalSegment.arrivalAirport() == null ? null : finalSegment.arrivalAirport().countryName();
+        TripDestinationInference.Destination destination = TripDestinationInference.inferFlightDestination(segments);
+        String finalCity = destination.city();
+        String finalCountry = destination.countryName();
         String startDate = segments.getFirst().departureDate();
         String endDate = segments.getLast().departureDate();
 
@@ -192,16 +192,16 @@ public class TripApplicationService {
         if (segments.isEmpty()) {
             throw new IllegalArgumentException("The uploaded email did not produce any train segments.");
         }
-        EnrichedTrainSegment finalSegment = segments.getLast();
-        String finalCity = finalSegment.destinationCity();
-        String finalCountry = finalSegment.destinationCountryName();
+        TripDestinationInference.Destination destination = TripDestinationInference.inferTrainDestination(segments);
+        String finalCity = destination.city();
+        String finalCountry = destination.countryName();
         String startDate = segments.getFirst().departureDate();
         String endDate = segments.getLast().departureDate();
 
         Trip trip = new Trip(
                 user,
                 TripType.TRAIN.value(),
-                tripName(finalCity == null ? finalSegment.destinationStation() : finalCity),
+                tripName(finalCity == null ? destination.fallbackName() : finalCity),
                 extractionResponse.trainExtraction() == null ? null : extractionResponse.trainExtraction().passenger(),
                 extractionResponse.trainExtraction() == null ? null : extractionResponse.trainExtraction().bookingCode(),
                 startDate,
@@ -216,7 +216,6 @@ public class TripApplicationService {
     }
 
     private TripSummaryResponse toSummaryResponse(Trip trip) {
-        TripSegment finalSegment = trip.getSegments().isEmpty() ? null : trip.getSegments().getLast();
         return new TripSummaryResponse(
                 trip.getId(),
                 TripType.fromValue(trip.getTripType()),
@@ -224,11 +223,21 @@ public class TripApplicationService {
                 trip.getStartDate(),
                 trip.getEndDate(),
                 trip.getFinalDestinationCity(),
-                finalSegment == null ? null : finalSegment.getArrivalCountryCode(),
+                finalDestinationCountryCode(trip),
                 trip.getFinalDestinationCountry(),
                 trip.getSegments().size(),
                 trip.getSavedRecommendations().size()
         );
+    }
+
+    private String finalDestinationCountryCode(Trip trip) {
+        return trip.getSegments().stream()
+                .filter(segment -> Objects.equals(segment.getArrivalCity(), trip.getFinalDestinationCity())
+                        && Objects.equals(segment.getArrivalCountryName(), trip.getFinalDestinationCountry()))
+                .map(TripSegment::getArrivalCountryCode)
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(null);
     }
 
     private TripDetailResponse toDetailResponse(Trip trip) {
@@ -266,8 +275,7 @@ public class TripApplicationService {
                 new FlightExtractionResult(
                         trip.getPnr(),
                         trip.getPassenger(),
-                        extractionSegments,
-                        null
+                        extractionSegments
                 ),
                 new TripEnrichment(enrichedSegments),
                 null,
@@ -291,8 +299,7 @@ public class TripApplicationService {
                 new TrainExtractionResult(
                         trip.getPnr(),
                         trip.getPassenger(),
-                        extractionSegments,
-                        null
+                        extractionSegments
                 ),
                 new TrainTripEnrichment(enrichedSegments)
         );

@@ -98,8 +98,12 @@ public class PoiGeocodingService {
             return Optional.empty();
         }
 
-        String cacheKey = cacheKey(placeName, city, country);
-        return cache.computeIfAbsent(cacheKey, ignored -> lookup(placeName, city, country));
+        String normalizedCity = geocodingCity(city);
+        if (normalizedCity.isBlank()) {
+            return Optional.empty();
+        }
+        String cacheKey = cacheKey(placeName, normalizedCity, country);
+        return cache.computeIfAbsent(cacheKey, ignored -> lookup(placeName, normalizedCity, country));
     }
 
     private Optional<Coordinates> lookup(String placeName, String city, String country) {
@@ -172,6 +176,15 @@ public class PoiGeocodingService {
         }
 
         return List.copyOf(candidates);
+    }
+
+    static String geocodingCity(String city) {
+        String normalized = normalizeWhitespace(city);
+        if (normalized.isBlank()) {
+            return normalized;
+        }
+        String withoutQualifier = normalized.replaceFirst("\\s*\\([^)]*\\)\\s*$", "").trim();
+        return withoutQualifier;
     }
 
     private static void addDashQualifierCandidates(List<String> candidates, String placeName) {
