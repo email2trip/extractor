@@ -54,13 +54,9 @@ public class CanadaTrainNetworkShapeRepository implements TrainNetworkShapeRepos
             while ((line = reader.readLine()) != null) {
                 lineNumber++;
                 List<String> columns = CsvLineParser.parse(line);
-                try {
-                    ShapePoint point = parseShapePoint(columns);
-                    pointsByShape.computeIfAbsent(point.shapeId(), ignored -> new ArrayList<>())
-                            .add(point);
-                } catch (NumberFormatException exception) {
-                    throw new IOException("Invalid numeric shape value in " + resource + " at line " + lineNumber, exception);
-                }
+                ShapePoint point = parseShapePoint(resource, lineNumber, columns);
+                pointsByShape.computeIfAbsent(point.shapeId(), ignored -> new ArrayList<>())
+                        .add(point);
             }
         }
 
@@ -71,12 +67,16 @@ public class CanadaTrainNetworkShapeRepository implements TrainNetworkShapeRepos
                 .toList();
     }
 
-    private static ShapePoint parseShapePoint(List<String> columns) {
+    private static ShapePoint parseShapePoint(String resource, int lineNumber, List<String> columns) throws IOException {
         String shapeId = columns.get(SHAPE_ID_INDEX).trim();
-        double latitude = Double.parseDouble(columns.get(SHAPE_PT_LAT_INDEX));
-        double longitude = Double.parseDouble(columns.get(SHAPE_PT_LON_INDEX));
-        int sequence = Integer.parseInt(columns.get(SHAPE_PT_SEQUENCE_INDEX));
-        return new ShapePoint(shapeId, sequence, latitude, longitude);
+        try {
+            double latitude = Double.parseDouble(columns.get(SHAPE_PT_LAT_INDEX));
+            double longitude = Double.parseDouble(columns.get(SHAPE_PT_LON_INDEX));
+            int sequence = Integer.parseInt(columns.get(SHAPE_PT_SEQUENCE_INDEX));
+            return new ShapePoint(shapeId, sequence, latitude, longitude);
+        } catch (NumberFormatException exception) {
+            throw new IOException("Invalid numeric shape value in " + resource + " at line " + lineNumber, exception);
+        }
     }
 
     private static List<TrainNetworkPoint> sampledPoints(List<ShapePoint> sourcePoints) {

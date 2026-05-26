@@ -89,7 +89,7 @@ public class EUTrainStationAliasRulesCreator extends AbstractRulesCreator {
     @Override
     protected List<String> mapRuleValues(List<String> columns, Map<String, Integer> columnIndexes) {
         String rawBaseStationName = getColumn(columns, columnIndexes, NAME_COLUMN);
-        String baseStationName = sanitizeStationName(getColumn(columns, columnIndexes, NAME_COLUMN));
+        String baseStationName = sanitizeStationName(rawBaseStationName);
         Set<String> aliases = new LinkedHashSet<>();
         if (rawBaseStationName != null && !rawBaseStationName.isBlank() && rawBaseStationName.contains("-")) {
             aliases.add(baseStationName);
