@@ -91,7 +91,7 @@ public class EUTrainStationAliasRulesCreator extends AbstractRulesCreator {
         String rawBaseStationName = getColumn(columns, columnIndexes, NAME_COLUMN);
         String baseStationName = sanitizeStationName(getColumn(columns, columnIndexes, NAME_COLUMN));
         Set<String> aliases = new LinkedHashSet<>();
-        if (shouldIncludeBaseStationName(rawBaseStationName, baseStationName)) {
+        if (shouldIncludeBaseStationName(rawBaseStationName)) {
             aliases.add(baseStationName);
         }
         for (String aliasColumn : ALIAS_COLUMNS) {
@@ -118,7 +118,7 @@ public class EUTrainStationAliasRulesCreator extends AbstractRulesCreator {
         return new ArrayList<>(ruleValues);
     }
 
-    private boolean shouldIncludeBaseStationName(String rawBaseStationName, String baseStationName) {
+    private boolean shouldIncludeBaseStationName(String rawBaseStationName) {
         if (rawBaseStationName == null || rawBaseStationName.isBlank()) {
             return false;
         }

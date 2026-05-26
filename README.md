@@ -1,4 +1,4 @@
-# extractor
+# extractor - email2trip
 
 Extracción de campos relevantes de reservas de viajes 
 
@@ -10,7 +10,7 @@ Extracción de campos relevantes de reservas de viajes
 (Spring Boot + Spring Security)
 - `client`: frontend web estático (Thymeleaf)
 - `enricher`: repositorios de CSV en memoria para obtener más información a partir de un código de aeropuerto o de aerolínea
-- `recommender`: recomendador de POIs para las ciudades destino del itinerario, usando un LLM local (Spring AI + Ollama + qwen2.5:1.5b)
+- `recommender`: recomendador de POIs para las ciudades destino del itinerario, usando un LLM local (Spring AI + Ollama + gemma4)
 Por el momento solo recomienda nombres de POIs. Se intentó pedir además las coordenadas pero alucina.
 - `api`: entidades del modelo compartidas por los módulos
 - `common`: utilidades comunes como la lectura de un csv usada tanto para la creación de reglas NLP (`core`) y para los repositorios de CSV (`enricher`)

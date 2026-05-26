@@ -13,7 +13,7 @@ public class OpenApiConfiguration {
         return new OpenAPI()
                 .info(new Info()
                         .title("email2trip API")
-                        .description("Documentación de los endpoints HTTP de los servicios del módulo extractor.")
+                        .description("Documentación de los endpoints HTTP de los servicios de email2trip.")
                         .version("1.0"));
     }
 

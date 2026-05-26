@@ -122,10 +122,16 @@ public class TripSegment {
     }
 
     public EnrichedFlightSegment toEnrichedSegment() {
+        if (flightDetails == null) {
+            throw new IllegalStateException("Cannot convert to enriched flight segment: flightDetails is null");
+        }
         return flightDetails.toEnrichedSegment(serviceNumber, format(departureDate), format(departureTime));
     }
 
     public EnrichedTrainSegment toEnrichedTrainSegment() {
+        if (trainDetails == null) {
+            throw new IllegalStateException("Cannot convert to enriched train segment: trainDetails is null");
+        }
         return trainDetails.toEnrichedSegment(serviceNumber, format(departureDate), format(departureTime));
     }
 

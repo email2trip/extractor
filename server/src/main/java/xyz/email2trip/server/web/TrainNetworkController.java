@@ -1,10 +1,12 @@
 package xyz.email2trip.server.web;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 import xyz.email2trip.enricher.model.TrainNetworkShape;
 import xyz.email2trip.enricher.repository.TrainNetworkShapeRepository;
 
@@ -29,7 +31,9 @@ public class TrainNetworkController {
     public List<TrainNetworkShape> shapes(@PathVariable String countryCode) {
         TrainNetworkShapeRepository repository = repositoriesByCountryCode.get(countryCode.toLowerCase(Locale.ROOT));
         if (repository == null) {
-            throw new IllegalArgumentException("Train network shapes are not available for country: " + countryCode);
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Train network shapes are not available for country: " + countryCode);
         }
         return repository.findShapes();
     }
