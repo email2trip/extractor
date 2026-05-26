@@ -3,6 +3,8 @@ package xyz.email2trip.server.trip;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -12,12 +14,17 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+import xyz.email2trip.api.TripType;
 import xyz.email2trip.server.security.User;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+
+import static xyz.email2trip.server.trip.TripTemporalValues.format;
+import static xyz.email2trip.server.trip.TripTemporalValues.parseDate;
 
 @Entity
 @Table(name = "trip")
@@ -35,17 +42,19 @@ public class Trip {
     private String name;
 
     @Column(name = "trip_type", nullable = false)
-    private String tripType;
+    @Enumerated(EnumType.STRING)
+    private TripType tripType;
 
     private String passenger;
 
-    private String pnr;
+    @Column(name = "booking_reference")
+    private String bookingReference;
 
     @Column(name = "start_date")
-    private String startDate;
+    private LocalDate startDate;
 
     @Column(name = "end_date")
-    private String endDate;
+    private LocalDate endDate;
 
     @Column(name = "final_destination_city")
     private String finalDestinationCity;
@@ -66,10 +75,10 @@ public class Trip {
 
     public Trip(
             User user,
-            String tripType,
+            TripType tripType,
             String name,
             String passenger,
-            String pnr,
+            String bookingReference,
             String startDate,
             String endDate,
             String finalDestinationCity,
@@ -79,9 +88,9 @@ public class Trip {
         this.tripType = tripType;
         this.name = name;
         this.passenger = passenger;
-        this.pnr = pnr;
-        this.startDate = startDate;
-        this.endDate = endDate;
+        this.bookingReference = bookingReference;
+        this.startDate = parseDate(startDate);
+        this.endDate = parseDate(endDate);
         this.finalDestinationCity = finalDestinationCity;
         this.finalDestinationCountry = finalDestinationCountry;
     }
@@ -98,7 +107,7 @@ public class Trip {
         return name;
     }
 
-    public String getTripType() {
+    public TripType getTripType() {
         return tripType;
     }
 
@@ -117,16 +126,16 @@ public class Trip {
         return passenger;
     }
 
-    public String getPnr() {
-        return pnr;
+    public String getBookingReference() {
+        return bookingReference;
     }
 
     public String getStartDate() {
-        return startDate;
+        return format(startDate);
     }
 
     public String getEndDate() {
-        return endDate;
+        return format(endDate);
     }
 
     public String getFinalDestinationCity() {

@@ -8,13 +8,20 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
-import xyz.email2trip.api.AirlineDetails;
-import xyz.email2trip.api.AirportDetails;
 import xyz.email2trip.api.EnrichedFlightSegment;
 import xyz.email2trip.api.EnrichedTrainSegment;
 import xyz.email2trip.model.FlightExtractionResult;
 import xyz.email2trip.model.TrainExtractionResult;
+
+import java.time.LocalDate;
+import java.time.LocalTime;
+
+import static jakarta.persistence.CascadeType.ALL;
+import static xyz.email2trip.server.trip.TripTemporalValues.format;
+import static xyz.email2trip.server.trip.TripTemporalValues.parseDate;
+import static xyz.email2trip.server.trip.TripTemporalValues.parseTime;
 
 @Entity
 @Table(name = "trip_segment")
@@ -31,150 +38,38 @@ public class TripSegment {
     @Column(nullable = false)
     private int position;
 
-    @Column(name = "flight_number")
-    private String flightNumber;
+    @Column(name = "service_number")
+    private String serviceNumber;
 
     @Column(name = "departure_date")
-    private String departureDate;
+    private LocalDate departureDate;
 
     @Column(name = "departure_time")
-    private String departureTime;
+    private LocalTime departureTime;
 
-    @Column(name = "departure_airport_code")
-    private String departureAirportCode;
+    @OneToOne(mappedBy = "segment", cascade = ALL, orphanRemoval = true)
+    private TripFlightSegmentDetails flightDetails;
 
-    @Column(name = "departure_airport_name")
-    private String departureAirportName;
-
-    @Column(name = "departure_city")
-    private String departureCity;
-
-    @Column(name = "departure_country_code")
-    private String departureCountryCode;
-
-    @Column(name = "departure_country_name")
-    private String departureCountryName;
-
-    @Column(name = "departure_latitude")
-    private Double departureLatitude;
-
-    @Column(name = "departure_longitude")
-    private Double departureLongitude;
-
-    @Column(name = "departure_home_link")
-    private String departureHomeLink;
-
-    @Column(name = "departure_wikipedia_link")
-    private String departureWikipediaLink;
-
-    @Column(name = "arrival_airport_code")
-    private String arrivalAirportCode;
-
-    @Column(name = "arrival_airport_name")
-    private String arrivalAirportName;
-
-    @Column(name = "arrival_city")
-    private String arrivalCity;
-
-    @Column(name = "arrival_country_code")
-    private String arrivalCountryCode;
-
-    @Column(name = "arrival_country_name")
-    private String arrivalCountryName;
-
-    @Column(name = "arrival_latitude")
-    private Double arrivalLatitude;
-
-    @Column(name = "arrival_longitude")
-    private Double arrivalLongitude;
-
-    @Column(name = "arrival_home_link")
-    private String arrivalHomeLink;
-
-    @Column(name = "arrival_wikipedia_link")
-    private String arrivalWikipediaLink;
-
-    @Column(name = "airline_code")
-    private String airlineCode;
-
-    @Column(name = "airline_name")
-    private String airlineName;
-
-    @Column(name = "airline_alias")
-    private String airlineAlias;
-
-    @Column(name = "airline_country")
-    private String airlineCountry;
-
-    @Column(name = "airline_country_code")
-    private String airlineCountryCode;
-
-    @Column(name = "origin_station")
-    private String originStation;
-
-    @Column(name = "origin_latitude")
-    private Double originLatitude;
-
-    @Column(name = "origin_longitude")
-    private Double originLongitude;
-
-    @Column(name = "origin_city")
-    private String originCity;
-
-    @Column(name = "origin_country_code")
-    private String originCountryCode;
-
-    @Column(name = "origin_country_name")
-    private String originCountryName;
-
-    @Column(name = "destination_station")
-    private String destinationStation;
-
-    @Column(name = "destination_latitude")
-    private Double destinationLatitude;
-
-    @Column(name = "destination_longitude")
-    private Double destinationLongitude;
-
-    @Column(name = "destination_city")
-    private String destinationCity;
-
-    @Column(name = "destination_country_code")
-    private String destinationCountryCode;
-
-    @Column(name = "destination_country_name")
-    private String destinationCountryName;
+    @OneToOne(mappedBy = "segment", cascade = ALL, orphanRemoval = true)
+    private TripTrainSegmentDetails trainDetails;
 
     protected TripSegment() {
     }
 
     public TripSegment(int position, EnrichedFlightSegment segment) {
         this.position = position;
-        this.flightNumber = segment.flightNumber();
-        this.departureDate = segment.departureDate();
-        this.departureTime = segment.departureTime();
-        assignDepartureAirport(segment.departureAirport());
-        assignArrivalAirport(segment.arrivalAirport());
-        assignAirline(segment.airline());
+        this.serviceNumber = segment.flightNumber();
+        this.departureDate = parseDate(segment.departureDate());
+        this.departureTime = parseTime(segment.departureTime());
+        this.flightDetails = new TripFlightSegmentDetails(this, segment.departureAirport(), segment.arrivalAirport(), segment.airline());
     }
 
     public TripSegment(int position, EnrichedTrainSegment segment) {
         this.position = position;
-        this.flightNumber = segment.trainNumber();
-        this.departureDate = segment.departureDate();
-        this.departureTime = segment.departureTime();
-        this.originStation = segment.originStation();
-        this.originLatitude = segment.originLatitude();
-        this.originLongitude = segment.originLongitude();
-        this.originCity = segment.originCity();
-        this.originCountryCode = segment.originCountryCode();
-        this.originCountryName = segment.originCountryName();
-        this.destinationStation = segment.destinationStation();
-        this.destinationLatitude = segment.destinationLatitude();
-        this.destinationLongitude = segment.destinationLongitude();
-        this.destinationCity = segment.destinationCity();
-        this.destinationCountryCode = segment.destinationCountryCode();
-        this.destinationCountryName = segment.destinationCountryName();
+        this.serviceNumber = segment.trainNumber();
+        this.departureDate = parseDate(segment.departureDate());
+        this.departureTime = parseTime(segment.departureTime());
+        this.trainDetails = new TripTrainSegmentDetails(this, segment);
     }
 
     void attachToTrip(Trip trip) {
@@ -182,137 +77,56 @@ public class TripSegment {
     }
 
     public String getArrivalCity() {
-        return arrivalCity == null ? destinationCity : arrivalCity;
+        if (flightDetails != null) {
+            return flightDetails.getArrivalCity();
+        }
+        return trainDetails == null ? null : trainDetails.getDestinationCity();
     }
 
     public String getArrivalCountryName() {
-        return arrivalCountryName == null ? destinationCountryName : arrivalCountryName;
+        if (flightDetails != null) {
+            return flightDetails.getArrivalCountryName();
+        }
+        return trainDetails == null ? null : trainDetails.getDestinationCountryName();
     }
 
     public String getArrivalCountryCode() {
-        return arrivalCountryCode == null ? destinationCountryCode : arrivalCountryCode;
+        if (flightDetails != null) {
+            return flightDetails.getArrivalCountryCode();
+        }
+        return trainDetails == null ? null : trainDetails.getDestinationCountryCode();
     }
 
     public String getDepartureDate() {
-        return departureDate;
+        return format(departureDate);
     }
 
     public FlightExtractionResult.FlightSegment toExtractionSegment() {
         return new FlightExtractionResult.FlightSegment(
-                flightNumber,
-                departureAirportCode,
-                arrivalAirportCode,
-                departureDate,
-                departureTime
+                serviceNumber,
+                flightDetails == null ? null : flightDetails.getDepartureAirportCode(),
+                flightDetails == null ? null : flightDetails.getArrivalAirportCode(),
+                format(departureDate),
+                format(departureTime)
         );
     }
 
     public TrainExtractionResult.TrainSegment toTrainExtractionSegment() {
         return new TrainExtractionResult.TrainSegment(
-                flightNumber,
-                originStation,
-                destinationStation,
-                departureDate,
-                departureTime
+                serviceNumber,
+                trainDetails == null ? null : trainDetails.getOriginStation(),
+                trainDetails == null ? null : trainDetails.getDestinationStation(),
+                format(departureDate),
+                format(departureTime)
         );
     }
 
     public EnrichedFlightSegment toEnrichedSegment() {
-        return new EnrichedFlightSegment(
-                flightNumber,
-                departureDate,
-                departureTime,
-                new AirportDetails(
-                        departureAirportCode,
-                        departureAirportName,
-                        departureCity,
-                        departureCountryCode,
-                        departureCountryName,
-                        departureLatitude,
-                        departureLongitude,
-                        departureHomeLink,
-                        departureWikipediaLink
-                ),
-                new AirportDetails(
-                        arrivalAirportCode,
-                        arrivalAirportName,
-                        arrivalCity,
-                        arrivalCountryCode,
-                        arrivalCountryName,
-                        arrivalLatitude,
-                        arrivalLongitude,
-                        arrivalHomeLink,
-                        arrivalWikipediaLink
-                ),
-                new AirlineDetails(
-                        airlineCode,
-                        airlineName,
-                        airlineAlias,
-                        airlineCountry,
-                        airlineCountryCode
-                )
-        );
+        return flightDetails.toEnrichedSegment(serviceNumber, format(departureDate), format(departureTime));
     }
 
     public EnrichedTrainSegment toEnrichedTrainSegment() {
-        return new EnrichedTrainSegment(
-                flightNumber,
-                originStation,
-                originLatitude,
-                originLongitude,
-                originCity,
-                originCountryCode,
-                originCountryName,
-                destinationStation,
-                destinationLatitude,
-                destinationLongitude,
-                destinationCity,
-                destinationCountryCode,
-                destinationCountryName,
-                departureDate,
-                departureTime
-        );
-    }
-
-    private void assignDepartureAirport(AirportDetails airport) {
-        if (airport == null) {
-            return;
-        }
-        departureAirportCode = airport.code();
-        departureAirportName = airport.name();
-        departureCity = airport.city();
-        departureCountryCode = airport.countryCode();
-        departureCountryName = airport.countryName();
-        departureLatitude = airport.latitude();
-        departureLongitude = airport.longitude();
-        departureHomeLink = airport.homeLink();
-        departureWikipediaLink = airport.wikipediaLink();
-    }
-
-    private void assignArrivalAirport(AirportDetails airport) {
-        if (airport == null) {
-            return;
-        }
-        arrivalAirportCode = airport.code();
-        arrivalAirportName = airport.name();
-        arrivalCity = airport.city();
-        arrivalCountryCode = airport.countryCode();
-        arrivalCountryName = airport.countryName();
-        arrivalLatitude = airport.latitude();
-        arrivalLongitude = airport.longitude();
-        arrivalHomeLink = airport.homeLink();
-        arrivalWikipediaLink = airport.wikipediaLink();
-    }
-
-    private void assignAirline(AirlineDetails airline) {
-        if (airline == null) {
-            return;
-        }
-        airlineCode = airline.code();
-        airlineName = airline.name();
-        airlineAlias = airline.alias();
-        airlineCountry = airline.country();
-        airlineCountryCode = airline.countryCode();
+        return trainDetails.toEnrichedSegment(serviceNumber, format(departureDate), format(departureTime));
     }
 
 }

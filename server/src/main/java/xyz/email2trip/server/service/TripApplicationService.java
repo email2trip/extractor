@@ -170,7 +170,7 @@ public class TripApplicationService {
 
         Trip trip = new Trip(
                 user,
-                TripType.FLIGHT.value(),
+                TripType.FLIGHT,
                 tripName(finalCity),
                 extractionResponse.extraction() == null ? null : extractionResponse.extraction().passenger(),
                 extractionResponse.extraction() == null ? null : extractionResponse.extraction().pnr(),
@@ -200,7 +200,7 @@ public class TripApplicationService {
 
         Trip trip = new Trip(
                 user,
-                TripType.TRAIN.value(),
+                TripType.TRAIN,
                 tripName(finalCity == null ? destination.fallbackName() : finalCity),
                 extractionResponse.trainExtraction() == null ? null : extractionResponse.trainExtraction().passenger(),
                 extractionResponse.trainExtraction() == null ? null : extractionResponse.trainExtraction().bookingCode(),
@@ -218,7 +218,7 @@ public class TripApplicationService {
     private TripSummaryResponse toSummaryResponse(Trip trip) {
         return new TripSummaryResponse(
                 trip.getId(),
-                TripType.fromValue(trip.getTripType()),
+                trip.getTripType(),
                 trip.getName(),
                 trip.getStartDate(),
                 trip.getEndDate(),
@@ -241,7 +241,7 @@ public class TripApplicationService {
     }
 
     private TripDetailResponse toDetailResponse(Trip trip) {
-        TripType tripType = TripType.fromValue(trip.getTripType());
+        TripType tripType = trip.getTripType();
         ExtractionResponse extraction = tripType.isTrain()
                 ? toTrainExtractionResponse(trip)
                 : toFlightExtractionResponse(trip);
@@ -273,7 +273,7 @@ public class TripApplicationService {
                 TripType.FLIGHT,
                 null,
                 new FlightExtractionResult(
-                        trip.getPnr(),
+                        trip.getBookingReference(),
                         trip.getPassenger(),
                         extractionSegments
                 ),
@@ -297,7 +297,7 @@ public class TripApplicationService {
                 null,
                 null,
                 new TrainExtractionResult(
-                        trip.getPnr(),
+                        trip.getBookingReference(),
                         trip.getPassenger(),
                         extractionSegments
                 ),

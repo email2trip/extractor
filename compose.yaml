@@ -16,7 +16,7 @@ services:
     volumes:
       - postgres:/var/lib/postgresql
   ollama-init:
-    image: ollama/ollama:0.20.3
+    image: ollama/ollama:0.24.0
     mem_limit: ${OLLAMA_MEM_LIMIT}
     mem_reservation: ${OLLAMA_MEM_RESERVATION}
     entrypoint:
@@ -36,7 +36,7 @@ services:
       - ollama:/root/.ollama
     restart: "no"
   ollama:
-    image: ollama/ollama:0.20.3
+    image: ollama/ollama:0.24.0
     depends_on:
       ollama-init:
         condition: service_completed_successfully
