@@ -54,9 +54,13 @@ public class CanadaTrainNetworkShapeRepository implements TrainNetworkShapeRepos
             while ((line = reader.readLine()) != null) {
                 lineNumber++;
                 List<String> columns = CsvLineParser.parse(line);
-                ShapePoint point = parseShapePoint(resource, lineNumber, columns);
-                pointsByShape.computeIfAbsent(point.shapeId(), ignored -> new ArrayList<>())
-                        .add(point);
+                try {
+                    ShapePoint point = parseShapePoint(columns);
+                    pointsByShape.computeIfAbsent(point.shapeId(), ignored -> new ArrayList<>())
+                            .add(point);
+                } catch (NumberFormatException exception) {
+                    throw new IOException("Invalid numeric shape value in " + resource + " at line " + lineNumber, exception);
+                }
             }
         }
 
@@ -67,16 +71,12 @@ public class CanadaTrainNetworkShapeRepository implements TrainNetworkShapeRepos
                 .toList();
     }
 
-    private static ShapePoint parseShapePoint(String resource, int lineNumber, List<String> columns) throws IOException {
+    private static ShapePoint parseShapePoint(List<String> columns) {
         String shapeId = columns.get(SHAPE_ID_INDEX).trim();
-        try {
-            Double latitude = Double.parseDouble(columns.get(SHAPE_PT_LAT_INDEX));
-            Double longitude = Double.parseDouble(columns.get(SHAPE_PT_LON_INDEX));
-            int sequence = Integer.parseInt(columns.get(SHAPE_PT_SEQUENCE_INDEX));
-            return new ShapePoint(shapeId, sequence, latitude, longitude);
-        } catch (NumberFormatException exception) {
-            throw new IOException("Invalid numeric shape value in " + resource + " at line " + lineNumber, exception);
-        }
+        double latitude = Double.parseDouble(columns.get(SHAPE_PT_LAT_INDEX));
+        double longitude = Double.parseDouble(columns.get(SHAPE_PT_LON_INDEX));
+        int sequence = Integer.parseInt(columns.get(SHAPE_PT_SEQUENCE_INDEX));
+        return new ShapePoint(shapeId, sequence, latitude, longitude);
     }
 
     private static List<TrainNetworkPoint> sampledPoints(List<ShapePoint> sourcePoints) {
@@ -101,6 +101,6 @@ public class CanadaTrainNetworkShapeRepository implements TrainNetworkShapeRepos
         return sampled;
     }
 
-    private record ShapePoint(String shapeId, int sequence, Double latitude, Double longitude) {
+    private record ShapePoint(String shapeId, int sequence, double latitude, double longitude) {
     }
 }

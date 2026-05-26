@@ -91,7 +91,7 @@ public class EUTrainStationAliasRulesCreator extends AbstractRulesCreator {
         String rawBaseStationName = getColumn(columns, columnIndexes, NAME_COLUMN);
         String baseStationName = sanitizeStationName(getColumn(columns, columnIndexes, NAME_COLUMN));
         Set<String> aliases = new LinkedHashSet<>();
-        if (shouldIncludeBaseStationName(rawBaseStationName)) {
+        if (rawBaseStationName != null && !rawBaseStationName.isBlank() && rawBaseStationName.contains("-")) {
             aliases.add(baseStationName);
         }
         for (String aliasColumn : ALIAS_COLUMNS) {
@@ -116,17 +116,6 @@ public class EUTrainStationAliasRulesCreator extends AbstractRulesCreator {
             }
         }
         return new ArrayList<>(ruleValues);
-    }
-
-    private boolean shouldIncludeBaseStationName(String rawBaseStationName) {
-        if (rawBaseStationName == null || rawBaseStationName.isBlank()) {
-            return false;
-        }
-        /*
-         * Solo conservar nombres base con guion, porque sirven para:
-         * Budapest-Kelenföld -> Budapest Kelenföld -> Budapest, Kelenföld
-         */
-        return rawBaseStationName.contains("-");
     }
 
 }
