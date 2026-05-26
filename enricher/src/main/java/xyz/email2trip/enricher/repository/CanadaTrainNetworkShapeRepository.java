@@ -87,16 +87,12 @@ public class CanadaTrainNetworkShapeRepository implements TrainNetworkShapeRepos
                     .toList();
         }
 
-        int step = (int) Math.ceil(sourcePoints.size() / (double) MAX_POINTS_PER_SHAPE);
-        List<TrainNetworkPoint> sampled = new ArrayList<>();
-        for (int index = 0; index < sourcePoints.size(); index += step) {
-            ShapePoint point = sourcePoints.get(index);
+        int lastSourceIndex = sourcePoints.size() - 1;
+        int lastSampleIndex = MAX_POINTS_PER_SHAPE - 1;
+        List<TrainNetworkPoint> sampled = new ArrayList<>(MAX_POINTS_PER_SHAPE);
+        for (int index = 0; index < MAX_POINTS_PER_SHAPE; index++) {
+            ShapePoint point = sourcePoints.get(index * lastSourceIndex / lastSampleIndex);
             sampled.add(new TrainNetworkPoint(point.latitude(), point.longitude()));
-        }
-        ShapePoint last = sourcePoints.getLast();
-        TrainNetworkPoint lastPoint = new TrainNetworkPoint(last.latitude(), last.longitude());
-        if (!sampled.getLast().equals(lastPoint)) {
-            sampled.add(lastPoint);
         }
         return sampled;
     }
