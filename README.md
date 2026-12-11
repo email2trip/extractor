@@ -17,6 +17,8 @@ Por el momento solo recomienda nombres de POIs. Se intentó pedir además las co
 
 ## Deploy
 
+La aplicación requiere Java 27. La imagen Docker incluye Temurin 27 para compilar y ejecutar.
+
 ### Server (Dev)
 
 Para hacer deploy la webapp es necesario ejecutar el módulo `server`:

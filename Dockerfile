@@ -1,5 +1,5 @@
 # https://www.baeldung.com/ops/docker-cache-maven-dependencies
-FROM eclipse-temurin:26-jdk AS build
+FROM eclipse-temurin:27-jdk AS build
 
 WORKDIR /workspace
 
@@ -27,7 +27,7 @@ COPY server/src server/src
 RUN --mount=type=cache,target=/root/.m2 \
     ./mvnw -pl server -am package -Dmaven.test.skip=true
 
-FROM eclipse-temurin:26-jre
+FROM eclipse-temurin:27-jre
 
 WORKDIR /app
 
