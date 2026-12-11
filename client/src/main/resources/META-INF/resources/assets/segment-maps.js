@@ -6,10 +6,9 @@
 const LEAFLET_PRIMARY_COLOR = "#0d6efd";
 const LEAFLET_SECONDARY_COLOR = "#6c757d";
 const TRAIN_NETWORK_COLOR = "#495057";
-const SEGMENT_TILE_LAYER_URL = "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
-const SEGMENT_TILE_LAYER_OPTIONS = {
+const CARTO_TILE_LAYER_URL = "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key={apiKey}";
+const CARTO_TILE_LAYER_OPTIONS = {
   subdomains: "abc",
-  maxZoom: 17,
   attribution:
     '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors ' +
     '&copy; <a href="https://carto.com/attributions">CARTO</a>'
@@ -247,7 +246,11 @@ async function renderSegmentMap(segment) {
     tapHold: true,
     touchZoom: true
   });
-  L.tileLayer(SEGMENT_TILE_LAYER_URL, SEGMENT_TILE_LAYER_OPTIONS).addTo(map);
+  const cartoApiKey = document.getElementById("trip-page").dataset.cartoApiKey;
+  const tileLayer = cartoApiKey
+    ? L.tileLayer(CARTO_TILE_LAYER_URL, { ...CARTO_TILE_LAYER_OPTIONS, maxZoom: 17, apiKey: encodeURIComponent(cartoApiKey) })
+    : L.tileLayer(RECOMMENDATION_TILE_LAYER_URL, { ...RECOMMENDATION_TILE_LAYER_OPTIONS, maxZoom: 17 });
+  tileLayer.addTo(map);
   L.control.zoom({ position: "topright" }).addTo(map);
 
   let networkShapes = null;

@@ -1,4 +1,5 @@
 **/target
+.env.carto
 
 ### IntelliJ IDEA ###
 .idea/

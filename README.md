@@ -27,18 +27,14 @@ Para hacer deploy la webapp es necesario ejecutar el módulo `server`:
 
 ### Deploy Docker Local
 
-Para hacer deploy de la webapp es necesario ejecutar compose
+Habilitar Docker Model Runner en **Docker Desktop → Settings → AI** o ejecutar `docker desktop enable model-runner`.
 
 ```bash
 docker compose build --no-cache webapp
 docker compose up --build
 ```
 
-El `compose` queda preparado para desarrollo local con:
-
-- `SPRING_AI_MODEL_CHAT=ollama`
-- Ollama local en Docker
-- `APP_AUTH_REGISTRATION_ENABLED=true`
+Compose descarga `ai/gemma4:e4b` con Docker Model Runner e inyecta la URL local y el nombre del modelo en la webapp. La aplicación usa la API compatible con OpenAI en modo JSON. En Mac con Apple Silicon, Model Runner usa Metal mediante llama.cpp.
 
 Para detener la webapp:
 
@@ -47,6 +43,7 @@ docker compose down
 ```
 
 Para destruir el volumen creado, usar el flag `-v`
+Docker Model Runner conserva su propia caché de modelos.
 
 ```bash
 docker compose down -v

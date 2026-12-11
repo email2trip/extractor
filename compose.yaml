@@ -15,51 +15,20 @@ services:
       - "${POSTGRES_PORT}:5432"
     volumes:
       - postgres:/var/lib/postgresql
-  ollama-init:
-    image: ollama/ollama:0.24.0
-    mem_limit: ${OLLAMA_MEM_LIMIT}
-    mem_reservation: ${OLLAMA_MEM_RESERVATION}
-    entrypoint:
-      - /bin/sh
-      - -c
-      - |
-        ollama serve &
-        server_pid=$$!
-        until ollama list >/dev/null 2>&1; do
-          sleep 1
-        done
-        ollama pull ${OLLAMA_MODEL}
-        kill $$server_pid
-        wait $$server_pid || true
-        sleep "${OLLAMA_BOOTSTRAP_COOLDOWN_SECONDS}"
-    volumes:
-      - ollama:/root/.ollama
-    restart: "no"
-  ollama:
-    image: ollama/ollama:0.24.0
-    depends_on:
-      ollama-init:
-        condition: service_completed_successfully
-    mem_limit: ${OLLAMA_MEM_LIMIT}
-    mem_reservation: ${OLLAMA_MEM_RESERVATION}
-    healthcheck:
-      test: ["CMD", "ollama", "list"]
-      interval: 10s
-      timeout: 5s
-      retries: 20
-    ports:
-      - "${OLLAMA_PORT}:${OLLAMA_PORT}"
-    volumes:
-      - ollama:/root/.ollama
   webapp:
     image: extractor-webapp:latest
     build:
       context: .
+    env_file:
+      - path: ./.env.carto
+        required: false
     depends_on:
       postgres:
         condition: service_healthy
-      ollama:
-        condition: service_healthy
+    models:
+      gemma:
+        endpoint_var: SPRING_AI_OPENAI_CHAT_BASE_URL
+        model_var: SPRING_AI_OPENAI_CHAT_OPTIONS_MODEL
     environment:
       APP_PORT: ${APP_PORT}
       APP_AUTH_REGISTRATION_ENABLED: ${APP_AUTH_REGISTRATION_ENABLED}
@@ -75,15 +44,9 @@ services:
       SPRING_FLYWAY_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
       SPRING_FLYWAY_USER: ${POSTGRES_USER}
       SPRING_FLYWAY_PASSWORD: ${POSTGRES_PASSWORD}
-      SPRING_AI_OLLAMA_BASE_URL: ${SPRING_AI_OLLAMA_BASE_URL}
-      SPRING_AI_OLLAMA_CHAT_OPTIONS_MODEL: ${SPRING_AI_OLLAMA_CHAT_OPTIONS_MODEL}
-      SPRING_AI_OLLAMA_CHAT_OPTIONS_FORMAT: ${SPRING_AI_OLLAMA_CHAT_OPTIONS_FORMAT}
-      SPRING_AI_OLLAMA_CHAT_OPTIONS_TEMPERATURE: ${SPRING_AI_OLLAMA_CHAT_OPTIONS_TEMPERATURE}
-      SPRING_AI_OPENAI_BASE_URL: ${SPRING_AI_OPENAI_BASE_URL}
-      SPRING_AI_OPENAI_API_KEY: ${SPRING_AI_OPENAI_API_KEY}
-      SPRING_AI_OPENAI_CHAT_BASE_URL: ${SPRING_AI_OPENAI_CHAT_BASE_URL}
-      SPRING_AI_OPENAI_CHAT_API_KEY: ${SPRING_AI_OPENAI_CHAT_API_KEY}
-      SPRING_AI_OPENAI_CHAT_OPTIONS_MODEL: ${SPRING_AI_OPENAI_CHAT_OPTIONS_MODEL}
+      # Spring AI requiere una clave. Model Runner acepta este valor local.
+      SPRING_AI_OPENAI_CHAT_API_KEY: model-runner
+      SPRING_AI_OPENAI_CHAT_RESPONSEFORMAT_TYPE: JSON_OBJECT
       SPRING_AI_OPENAI_CHAT_OPTIONS_TEMPERATURE: ${SPRING_AI_OPENAI_CHAT_OPTIONS_TEMPERATURE}
       GEOCODING_NOMINATIM_BASE_URL: ${GEOCODING_NOMINATIM_BASE_URL}
       GEOCODING_NOMINATIM_USER_AGENT: ${GEOCODING_NOMINATIM_USER_AGENT}
@@ -94,6 +57,10 @@ services:
     volumes:
       - ./logs:/app/logs
 
+models:
+  gemma:
+    model: ai/gemma4:e4b
+    context_size: 4096
+
 volumes:
-  ollama:
   postgres:

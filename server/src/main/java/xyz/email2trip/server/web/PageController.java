@@ -3,6 +3,7 @@ package xyz.email2trip.server.web;
 import java.security.Principal;
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -64,15 +65,18 @@ public class PageController {
     private final AuthProperties authProperties;
     private final UserProfileService userProfileService;
     private final TripApplicationService tripApplicationService;
+    private final String cartoApiKey;
 
     public PageController(
             AuthProperties authProperties,
             UserProfileService userProfileService,
-            TripApplicationService tripApplicationService
+            TripApplicationService tripApplicationService,
+            @Value("${CARTO_BASEMAPS_API_KEY:${Your_API_key:}}") String cartoApiKey
     ) {
         this.authProperties = authProperties;
         this.userProfileService = userProfileService;
         this.tripApplicationService = tripApplicationService;
+        this.cartoApiKey = cartoApiKey;
     }
 
     @GetMapping({"/", "/login"})
@@ -112,6 +116,7 @@ public class PageController {
         model.addAttribute("userEmail", user.getEmail());
         model.addAttribute("trip", trip);
         model.addAttribute("tripId", tripId);
+        model.addAttribute("cartoApiKey", cartoApiKey);
         model.addAttribute("selectedInterests", user.getInterests());
         model.addAttribute("interestOptions", INTEREST_OPTIONS);
         return "app";
